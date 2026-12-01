@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr">
+<head th:replace="~{parcalar :: head('Transfer Pazarı')}"></head>
+<body>
+<nav th:replace="~{parcalar :: menu('transfer')}"></nav>
+<main>
+    <div th:replace="~{parcalar :: mesajlar}"></div>
+    <h1>Transfer Pazarı</h1>
+    <div class="kart ozet">
+        <div><b th:text="${takim.bakiye}"></b><span>bakiye</span></div>
+        <div><b th:text="${takim.transfer_hakki}"></b><span>ücretsiz hak (aşan her transfer −4)</span></div>
+        <div th:if="${hafta != null}"><b th:text="${hafta.hafta_no} + '. hafta'"></b>
+            <span th:text="'kapanış ' + ${#dates.format(hafta.transfer_kapanis, 'dd.MM.yyyy HH:mm')}"></span></div>
+    </div>
+    <p class="mesaj hata" th:if="${hafta == null}">Şu anda transfer dönemi açık hafta yok.</p>
+
+    <form method="get" th:action="@{/transfer}" class="kart form-izgara">
+        <label>Mevki
+            <select name="mevki">
+                <option value="">Tümü</option>
+                <option th:each="m : ${#strings.arraySplit('KL,DF,OS,FV', ',')}" th:value="${m}" th:text="${m}" th:selected="${m == mevki}"></option>
+            </select>
+        </label>
+        <label>En yüksek fiyat <input name="maxFiyat" type="number" step="0.1" min="4" th:value="${maxFiyat}"></label>
+        <label>Sırala
+            <select name="sirala">
+                <option value="puan" th:selected="${sirala == 'puan'}">Sezon puanı</option>
+                <option value="form" th:selected="${sirala == 'form'}">Form (son 5 hafta)</option>
+                <option value="fiyat" th:selected="${sirala == 'fiyat'}">Fiyat (pahalı)</option>
+                <option value="ucuz" th:selected="${sirala == 'ucuz'}">Fiyat (ucuz)</option>
+            </select>
+        </label>
+        <button type="submit">Ara</button>
+    </form>
+
+    <div class="kart">
+        <p class="aciklama" th:text="${toplamOyuncu} + ' oyuncu bulundu' + (${toplamOyuncu > 150} ? ' (ilk 150 gösteriliyor)' : '')
+              + '. Transfer yalnızca aynı mevkideki iki oyuncu arasında, o günün fiyatıyla yapılır.'"></p>
+        <table class="tablo">
+            <thead><tr><th>Mevki</th><th>Oyuncu</th><th>Kulüp</th><th class="sayi">Fiyat</th><th class="sayi">Sezon puanı</th>
+                <th class="sayi">Form</th><th>Transfer</th></tr></thead>
+            <tbody>
+            <tr th:each="p : ${oyuncular}">
+                <td><span class="etiket" th:classappend="${p.mevki}" th:text="${p.mevki}"></span></td>
+                <td><a th:href="@{/oyuncu/{id}(id=${p.oyuncu_id})}" th:text="${p.ad_soyad}"></a></td>
+                <td th:text="${p.kisa_ad}"></td>
+                <td class="sayi" th:text="${p.guncel_fiyat}"></td>
+                <td class="sayi" th:text="${p.toplam_puan}"></td>
+                <td class="sayi" th:text="${p.form}"></td>
+                <td>
+                    <span class="soluk" th:if="${kadromdakiler.contains(p.oyuncu_id)}">kadronda</span>
+                    <form th:unless="${kadromdakiler.contains(p.oyuncu_id) or hafta == null}" method="post"
+                          th:action="@{/transfer/yap}" class="satir-ici">
+                        <input type="hidden" name="giren" th:value="${p.oyuncu_id}">
+                        <input type="hidden" name="geri" th:value="'?mevki=' + ${mevki ?: ''} + '&sirala=' + ${sirala}">
+                        <select name="cikan">
+                            <option th:each="k : ${kadromMevkiye.get(p.mevki)}" th:value="${k.oyuncu_id}"
+                                    th:text="${k.ad_soyad} + ' (' + ${k.guncel_fiyat} + ')'"></option>
+                        </select>
+                        <button type="submit">yerine al</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2>Transfer geçmişim</h2>
+    <div class="kart">
+        <p class="soluk" th:if="${#lists.isEmpty(gecmis)}">Henüz transfer yok.</p>
+        <table class="tablo" th:unless="${#lists.isEmpty(gecmis)}">
+            <thead><tr><th>Hafta</th><th>Tarih</th><th>Mevki</th><th>Çıkan</th><th>Giren</th><th class="sayi">Ceza</th></tr></thead>
+            <tbody>
+            <tr th:each="t : ${gecmis}">
+                <td th:text="${t.hafta_no}"></td>
+                <td th:text="${#dates.format(t.tarih, 'dd.MM.yyyy')}"></td>
+                <td th:text="${t.mevki}"></td>
+                <td th:text="${t.cikan}"></td>
+                <td th:text="${t.giren}"></td>
+                <td class="sayi" th:text="${t.puan_cezasi}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

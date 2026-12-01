@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr">
+<head th:replace="~{parcalar :: head('Hata')}"></head>
+<body>
+<nav th:replace="~{parcalar :: menu('')}"></nav>
+<main>
+    <div class="mesaj hata" th:text="${mesaj}"></div>
+    <a class="dugme ikincil" th:href="@{/}">Ana sayfaya dön</a>
+</main>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# Uretilen veri: datagen/generate.py ile yeniden uretilir (kadrosecimi.csv > 100 MB)
+datagen/csv/
+
+# Maven derleme ciktisi
+app/target/
+
+# LaTeX ara dosyalari
+rapor/*.aux
+rapor/*.log
+rapor/*.out
+rapor/*.synctex.gz
+
+# indeks olcumu ciktisi (07_explain.sql)
+db/explain_sonuc.txt
+
+# IDE ve isletim sistemi
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

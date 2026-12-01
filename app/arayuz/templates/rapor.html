@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr">
+<head th:replace="~{parcalar :: head('Raporlar')}"></head>
+<body>
+<nav th:replace="~{parcalar :: menu('rapor')}"></nav>
+<main>
+    <h1>Raporlar</h1>
+    <div class="sekmeler">
+        <a th:each="s : ${sorgular}" th:href="@{/rapor(s=${s.kod()})}" th:text="${s.kod()} + ' ' + ${s.baslik()}"
+           th:classappend="${s.kod() == sorgu.kod()} ? 'aktif'"></a>
+    </div>
+    <p class="aciklama" th:text="${sorgu.aciklama()}"></p>
+
+    <form method="get" th:action="@{/rapor}" class="kart form-izgara">
+        <input type="hidden" name="s" th:value="${sorgu.kod()}">
+        <label th:if="${sorgu.parametreler().contains('hafta')}">Hafta no <input name="hafta" type="number" min="1" max="34" th:value="${p.hafta}"></label>
+        <label th:if="${sorgu.parametreler().contains('lig')}">Lig id <input name="lig" type="number" th:value="${p.lig}"></label>
+        <label th:if="${sorgu.parametreler().contains('h2h_lig')}">H2H lig id <input name="h2h_lig" type="number" th:value="${p.h2h_lig}"></label>
+        <button type="submit">Çalıştır</button>
+        <button type="submit" name="plan" value="true" class="ikincil">EXPLAIN ANALYZE</button>
+    </form>
+
+    <p class="soluk" th:text="${sonuc.size()} + ' satır · ' + ${sure} + ' ms (uygulamadan ölçülen)'"></p>
+    <div class="kart" th:insert="~{parcalar :: tablo(${sonuc})}"></div>
+
+    <th:block th:if="${plan != null}">
+        <h2>Sorgu planı (EXPLAIN ANALYZE)</h2>
+        <p class="aciklama">İndeks öncesi ve sonrası karşılaştırma için: db/07_explain.sql</p>
+        <pre class="plan"><th:block th:each="satir : ${plan}">[[${satir}]]
+</th:block></pre>
+    </th:block>
+
+    <details class="kart">
+        <summary>SQL</summary>
+        <pre class="plan" th:text="${sorgu.sql()}"></pre>
+    </details>
+</main>
+</body>
+</html>

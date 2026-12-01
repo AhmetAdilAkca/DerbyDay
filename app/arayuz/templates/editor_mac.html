@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr">
+<head th:replace="~{parcalar :: head('Maç')}"></head>
+<body>
+<nav th:replace="~{parcalar :: menu('maclar')}"></nav>
+<main>
+    <p><a th:href="@{/editor/maclar(hafta=${mac.hafta_id})}">← Maç Merkezi</a></p>
+    <h1 th:text="${mac.ev} + ' ' + (${mac.ev_skor} ?: '') + ' - ' + (${mac.dep_skor} ?: '') + ' ' + ${mac.deplasman}"></h1>
+    <p class="aciklama" th:text="${mac.hafta_no} + '. hafta · ' + ${mac.durum} + ' · ' + ${#dates.format(mac.baslama_zamani, 'dd.MM.yyyy HH:mm')}"></p>
+    <div class="satir">
+        <div class="kart">
+            <h2 style="margin-top:0">Olaylar</h2>
+            <div th:replace="~{parcalar :: tablo(${olaylar})}"></div>
+        </div>
+        <div class="kart">
+            <h2 style="margin-top:0">Maç kadrosu</h2>
+            <div th:replace="~{parcalar :: tablo(${kadro})}"></div>
+        </div>
+    </div>
+</main>
+</body>
+</html>

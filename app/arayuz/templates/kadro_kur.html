@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr">
+<head th:replace="~{parcalar :: head('Kadro kur')}"></head>
+<body>
+<nav th:replace="~{parcalar :: menu('takim')}"></nav>
+<main>
+    <div th:replace="~{parcalar :: mesajlar}"></div>
+    <h1>Kadronu kur</h1>
+    <p class="aciklama">100,0 birimlik bütçeyle 15 oyuncu seç: 2 kaleci, 5 defans, 5 orta saha, 3 forvet.
+        Bir kulüpten en fazla 3 oyuncu alınabilir. Kurallar kaydederken veritabanı transaction'ında yeniden denetlenir.</p>
+    <p class="mesaj hata" th:if="${hafta == null}">Şu anda transfer dönemi açık hafta yok; kadro kurulamaz.</p>
+
+    <form method="post" th:action="@{/takim/olustur}" id="kadroFormu" class="kadro-kur">
+        <div>
+            <div class="kart" th:each="m : ${mevkiye}">
+                <h2 style="margin-top:0">
+                    <span class="etiket" th:classappend="${m.key}" th:text="${m.key}"></span>
+                    <span th:text="${m.key == 'KL'} ? 'Kaleciler' : (${m.key == 'DF'} ? 'Defans' : (${m.key == 'OS'} ? 'Orta saha' : 'Forvet'))"></span>
+                </h2>
+                <div class="kaydirma">
+                    <table class="tablo">
+                        <thead><tr><th></th><th>Oyuncu</th><th>Kulüp</th><th class="sayi">Fiyat</th><th class="sayi">Sezon puanı</th><th class="sayi">Form</th></tr></thead>
+                        <tbody>
+                        <tr th:each="p : ${m.value}">
+                            <td><input type="checkbox" name="oyuncu" th:value="${p.oyuncu_id}"
+                                       th:attr="data-mevki=${p.mevki},data-kulup=${p.kisa_ad},data-fiyat=${p.guncel_fiyat}"></td>
+                            <td th:text="${p.ad_soyad}"></td>
+                            <td th:text="${p.kisa_ad}"></td>
+                            <td class="sayi" th:text="${p.guncel_fiyat}"></td>
+                            <td class="sayi" th:text="${p.toplam_puan}"></td>
+                            <td class="sayi" th:text="${p.form}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="kart panel">
+            <label>Takım adı<br><input name="takimAdi" maxlength="40" required style="width:100%"></label>
+            <h2>Seçim</h2>
+            <table class="tablo">
+                <tr><td>Kaleci</td><td class="sayi"><span id="n-KL">0</span> / 2</td></tr>
+                <tr><td>Defans</td><td class="sayi"><span id="n-DF">0</span> / 5</td></tr>
+                <tr><td>Orta saha</td><td class="sayi"><span id="n-OS">0</span> / 5</td></tr>
+                <tr><td>Forvet</td><td class="sayi"><span id="n-FV">0</span> / 3</td></tr>
+                <tr><td>Toplam fiyat</td><td class="sayi"><b id="toplam">0.0</b> / 100.0</td></tr>
+                <tr><td>Kalan bütçe</td><td class="sayi" id="kalan">100.0</td></tr>
+            </table>
+            <p id="uyari" class="soluk"></p>
+            <button type="submit" id="kaydet" disabled style="width:100%">Takımı kur</button>
+            <p class="soluk" style="font-size:12px">İlk 11 otomatik seçilir (1-4-4-2); sonra Takımım sayfasından değiştirebilirsin.</p>
+        </div>
+    </form>
+</main>
+<script>
+    // Yalnizca kullaniciya anlik geri bildirim; asil denetim sunucuda ve veritabaninda yapilir.
+    const kota = {KL: 2, DF: 5, OS: 5, FV: 3};
+    const kutular = document.querySelectorAll('input[name=oyuncu]');
+    function guncelle() {
+        const n = {KL: 0, DF: 0, OS: 0, FV: 0}, kulup = {};
+        let toplam = 0;
+        kutular.forEach(k => {
+            if (!k.checked) return;
+            n[k.dataset.mevki]++;
+            kulup[k.dataset.kulup] = (kulup[k.dataset.kulup] || 0) + 1;
+            toplam += parseFloat(k.dataset.fiyat);
+        });
+        for (const m in kota) document.getElementById('n-' + m).textContent = n[m];
+        document.getElementById('toplam').textContent = toplam.toFixed(1);
+        document.getElementById('kalan').textContent = (100 - toplam).toFixed(1);
+        const sorunlar = [];
+        for (const m in kota) if (n[m] !== kota[m]) sorunlar.push(m + ' ' + n[m] + '/' + kota[m]);
+        for (const k in kulup) if (kulup[k] > 3) sorunlar.push(k + ' kulübünden ' + kulup[k] + ' oyuncu (en fazla 3)');
+        if (toplam > 100.0001) sorunlar.push('bütçe aşıldı');
+        document.getElementById('uyari').textContent = sorunlar.join(' · ');
+        document.getElementById('kaydet').disabled = sorunlar.length > 0;
+    }
+    kutular.forEach(k => k.addEventListener('change', guncelle));
+</script>
+</body>
+</html>

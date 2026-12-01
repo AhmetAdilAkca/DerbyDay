@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr">
+<head th:replace="~{parcalar :: head(${lig.ad})}"></head>
+<body>
+<nav th:replace="~{parcalar :: menu('ligler')}"></nav>
+<main>
+    <div th:replace="~{parcalar :: mesajlar}"></div>
+    <h1 th:text="${lig.ad}"></h1>
+    <div class="kart ozet">
+        <div><b th:text="${lig.lig_turu}"></b><span>tür</span></div>
+        <div><b th:text="${lig.lig_formati} ?: 'KLASIK'"></b><span>biçim</span></div>
+        <div th:if="${lig.davet_kodu != null}"><b><code th:text="${lig.davet_kodu}"></code></b><span>davet kodu</span></div>
+        <div th:if="${lig.lig_turu == 'OZEL'}">
+            <form method="post" th:action="@{/lig/{id}/ayril(id=${lig.lig_id})}" class="satir-ici"
+                  onsubmit="return confirm('Ligden ayrılmak istediğine emin misin?')">
+                <button class="tehlike" type="submit">Ligden ayrıl</button>
+            </form>
+        </div>
+        <div th:if="${lig.lig_formati == 'H2H' and !lig.fikstur_var and lig.kurucu_takim_id == takim.takim_id}">
+            <form method="post" th:action="@{/lig/{id}/fikstur(id=${lig.lig_id})}" class="satir-ici">
+                <button type="submit">H2H fikstürünü oluştur</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- H2H ligi -->
+    <th:block th:if="${lig.lig_formati == 'H2H'}">
+        <h2>Puan durumu</h2>
+        <div class="kart">
+            <p class="soluk" th:if="${#lists.isEmpty(puanDurumu)}">Henüz oynanmış H2H haftası yok.</p>
+            <table class="tablo" th:unless="${#lists.isEmpty(puanDurumu)}">
+                <thead><tr><th>#</th><th>Takım</th><th class="sayi">O</th><th class="sayi">G</th><th class="sayi">B</th>
+                    <th class="sayi">M</th><th class="sayi">Fantezi puanı</th><th class="sayi">Puan</th></tr></thead>
+                <tbody>
+                <tr th:each="s : ${puanDurumu}" th:classappend="${s.takim_id == takim.takim_id} ? 'vurgu'">
+                    <td th:text="${s.sira}"></td><td th:text="${s.takim_adi}"></td>
+                    <td class="sayi" th:text="${s.oynanan}"></td><td class="sayi" th:text="${s.galibiyet}"></td>
+                    <td class="sayi" th:text="${s.beraberlik}"></td><td class="sayi" th:text="${s.maglubiyet}"></td>
+                    <td class="sayi" th:text="${s.fantezi_puani}"></td><td class="sayi"><b th:text="${s.puan}"></b></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <h2>Fikstür ve sonuçlar</h2>
+        <div class="kart kaydirma">
+            <p class="soluk" th:if="${#lists.isEmpty(fikstur)}">Fikstür henüz oluşturulmadı. Takım sayısı çift olmalı;
+                fikstür oluşturulduktan sonra lige katılınamaz ve ligden ayrılınamaz.</p>
+            <table class="tablo" th:unless="${#lists.isEmpty(fikstur)}">
+                <thead><tr><th>Hafta</th><th>Ev</th><th class="sayi">Skor</th><th>Deplasman</th></tr></thead>
+                <tbody>
+                <tr th:each="f : ${fikstur}">
+                    <td th:text="${f.hafta_no}"></td>
+                    <td th:text="${f.ev}"></td>
+                    <td class="sayi" th:text="${f.ev_puan != null} ? ${f.ev_puan} + ' - ' + ${f.dep_puan} : '–'"></td>
+                    <td th:text="${f.deplasman}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </th:block>
+
+    <!-- Ozel klasik lig: S1 ve S5 analitik sorgulari -->
+    <th:block th:if="${lig.lig_turu == 'OZEL' and lig.lig_formati == 'KLASIK'}">
+        <h2>Sıralama ve sıra değişimi <span class="soluk">(S1)</span></h2>
+        <div class="kart" th:insert="~{parcalar :: tablo(${siralama})}"></div>
+        <h2>Ligdeki kötü transferler <span class="soluk">(S5: satılan oyuncu sonraki 3 haftada alınandan çok puan getirdi)</span></h2>
+        <div class="kart" th:insert="~{parcalar :: tablo(${kotuTransferler})}"></div>
+    </th:block>
+
+    <!-- Genel ve kulup ligleri -->
+    <th:block th:if="${lig.lig_turu == 'GENEL'}">
+        <h2>Sıralama <span class="soluk">(ilk 50 ve senin sıran)</span></h2>
+        <div class="kart">
+            <table class="tablo">
+                <thead><tr><th>#</th><th>Takım</th><th>Menajer</th><th class="sayi">Puan</th></tr></thead>
+                <tbody>
+                <tr th:each="s : ${siralama}" th:classappend="${s.takim_id == takim.takim_id} ? 'vurgu'">
+                    <td th:text="${s.sira}"></td><td th:text="${s.takim_adi}"></td>
+                    <td th:text="${s.kullanici_adi}"></td><td class="sayi" th:text="${s.toplam_puan}"></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </th:block>
+</main>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr">
+<!-- Tum sayfalarin ortak parcalari -->
+
+<head th:fragment="head(baslik)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${baslik} + ' · DerbyDay'">DerbyDay</title>
+    <link rel="stylesheet" th:href="@{/css/derbyday.css}">
+</head>
+
+<body>
+
+<nav class="ust" th:fragment="menu(aktif)">
+    <a class="logo" th:href="@{/}">⚽ DerbyDay</a>
+    <th:block th:if="${oturum != null and oturum.menajer()}">
+        <a class="menu" th:classappend="${aktif == 'takim'} ? 'aktif'" th:href="@{/takim}">Takımım</a>
+        <a class="menu" th:classappend="${aktif == 'transfer'} ? 'aktif'" th:href="@{/transfer}">Transfer Pazarı</a>
+        <a class="menu" th:classappend="${aktif == 'ligler'} ? 'aktif'" th:href="@{/ligler}">Liglerim</a>
+        <a class="menu" th:classappend="${aktif == 'puan'} ? 'aktif'" th:href="@{/puanlarim}">Puanlarım</a>
+        <a class="menu" th:classappend="${aktif == 'istatistik'} ? 'aktif'" th:href="@{/istatistik}">İstatistikler</a>
+    </th:block>
+    <th:block th:if="${oturum != null and oturum.editor()}">
+        <a class="menu" th:classappend="${aktif == 'maclar'} ? 'aktif'" th:href="@{/editor/maclar}">Maç Merkezi</a>
+        <a class="menu" th:classappend="${aktif == 'veri'} ? 'aktif'" th:href="@{/editor/veri}">Veri Yönetimi</a>
+    </th:block>
+    <th:block th:if="${oturum != null and oturum.yonetici()}">
+        <a class="menu" th:classappend="${aktif == 'haftalar'} ? 'aktif'" th:href="@{/yonetici/haftalar}">Hafta Yönetimi</a>
+        <a class="menu" th:classappend="${aktif == 'kurallar'} ? 'aktif'" th:href="@{/yonetici/kurallar}">Puan Kuralları</a>
+        <a class="menu" th:classappend="${aktif == 'kullanicilar'} ? 'aktif'" th:href="@{/yonetici/kullanicilar}">Kullanıcılar</a>
+        <a class="menu" th:classappend="${aktif == 'rapor'} ? 'aktif'" th:href="@{/rapor}">Raporlar</a>
+    </th:block>
+    <th:block th:if="${oturum != null and oturum.analist()}">
+        <a class="menu" th:classappend="${aktif == 'rapor'} ? 'aktif'" th:href="@{/rapor}">Raporlar</a>
+        <a class="menu" th:classappend="${aktif == 'istatistik'} ? 'aktif'" th:href="@{/istatistik}">İstatistikler</a>
+    </th:block>
+    <div class="sag" th:if="${oturum != null}">
+        <span th:text="${oturum.kullaniciAdi()} + ' · ' + ${oturum.hesapTuru()} + ' (veritabanı rolü: ' + ${oturum.rol().veritabaniRolu} + ')'"></span>
+        <a th:href="@{/cikis}">Çıkış</a>
+    </div>
+</nav>
+
+<div th:fragment="mesajlar">
+    <div class="mesaj basari" th:if="${basari}" th:text="${basari}"></div>
+    <div class="mesaj hata" th:if="${hata}" th:text="${hata}"></div>
+</div>
+
+<!-- Sutunlari ilk satirin anahtarlarindan olusan genel tablo (analitik sorgular icin) -->
+<th:block th:fragment="tablo(satirlar)">
+    <p class="soluk" th:if="${#lists.isEmpty(satirlar)}">Sonuç yok.</p>
+    <table class="tablo" th:unless="${#lists.isEmpty(satirlar)}">
+        <thead>
+        <tr><th th:each="k : ${satirlar[0].keySet()}" th:text="${#strings.replace(k, '_', ' ')}"></th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="s : ${satirlar}">
+            <td th:each="k : ${satirlar[0].keySet()}"
+                th:text="${s.get(k) == true ? '✓' : (s.get(k) == false ? '' : s.get(k))}"></td>
+        </tr>
+        </tbody>
+    </table>
+</th:block>
+
+</body>
+</html>

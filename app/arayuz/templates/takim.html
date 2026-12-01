@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr">
+<head th:replace="~{parcalar :: head('Takımım')}"></head>
+<body>
+<nav th:replace="~{parcalar :: menu('takim')}"></nav>
+<main>
+    <div th:replace="~{parcalar :: mesajlar}"></div>
+    <h1 th:text="${takim.takim_adi}">Takım</h1>
+
+    <div class="kart ozet">
+        <div><b th:text="${takim.toplam_puan}"></b><span>toplam puan</span></div>
+        <div><b th:text="${takim.bakiye}"></b><span>bakiye</span></div>
+        <div><b th:text="${takim.transfer_hakki}"></b><span>ücretsiz transfer hakkı</span></div>
+        <div th:if="${hafta != null}">
+            <b th:text="${hafta.hafta_no} + '. hafta'"></b>
+            <span th:text="'transfer kapanışı ' + ${#dates.format(hafta.transfer_kapanis, 'dd.MM.yyyy HH:mm')}"></span>
+        </div>
+    </div>
+
+    <p class="mesaj hata" th:if="${hafta == null}">Şu anda transfer dönemi açık hafta yok; kadro değiştirilemez.</p>
+
+    <form th:if="${hafta != null}" method="post" th:action="@{/takim/ilk11}" class="kart">
+        <h2 style="margin-top:0">İlk 11 ve kaptan</h2>
+        <p class="aciklama">1 kaleci, en az 3 defans, en az 2 orta saha, en az 1 forvet. Takım puanına yalnızca ilk 11 sayılır;
+            kaptanın puanı iki katına çıkar. Kaydetme işlemi takım satırını kilitler ve haftanın durumunu yeniden denetler.</p>
+        <table class="tablo">
+            <thead>
+            <tr><th>İlk 11</th><th>Kaptan</th><th>Mevki</th><th>Oyuncu</th><th>Kulüp</th><th class="sayi">Fiyat</th><th class="sayi">Sezon puanı</th></tr>
+            </thead>
+            <tbody>
+            <tr th:each="p : ${kadro}" th:classappend="${p.kaptan_mi} ? 'vurgu'">
+                <td><input type="checkbox" name="ilk11" th:value="${p.oyuncu_id}" th:checked="${p.ilk11_mi}"
+                           th:attr="data-mevki=${p.mevki}" class="ilk11"></td>
+                <td><input type="radio" name="kaptan" th:value="${p.oyuncu_id}" th:checked="${p.kaptan_mi}"></td>
+                <td><span class="etiket" th:classappend="${p.mevki}" th:text="${p.mevki}"></span></td>
+                <td><a th:href="@{/oyuncu/{id}(id=${p.oyuncu_id})}" th:text="${p.ad_soyad}"></a></td>
+                <td th:text="${p.kisa_ad}"></td>
+                <td class="sayi" th:text="${p.guncel_fiyat}"></td>
+                <td class="sayi" th:text="${p.sezon_puani}"></td>
+            </tr>
+            </tbody>
+        </table>
+        <p>Diziliş: <b id="dizilis"></b> <span id="dizilisUyari" class="soluk"></span></p>
+        <button type="submit">Kaydet</button>
+    </form>
+</main>
+<script>
+    function dizilis() {
+        const n = {KL: 0, DF: 0, OS: 0, FV: 0};
+        document.querySelectorAll('input.ilk11:checked').forEach(k => n[k.dataset.mevki]++);
+        const el = document.getElementById('dizilis');
+        if (!el) return;
+        el.textContent = n.KL + '-' + n.DF + '-' + n.OS + '-' + n.FV;
+        const toplam = n.KL + n.DF + n.OS + n.FV;
+        const gecerli = toplam === 11 && n.KL === 1 && n.DF >= 3 && n.OS >= 2 && n.FV >= 1;
+        document.getElementById('dizilisUyari').textContent = gecerli ? '✓ geçerli' : '(' + toplam + ' oyuncu, kurala uymuyor)';
+    }
+    document.querySelectorAll('input.ilk11').forEach(k => k.addEventListener('change', dizilis));
+    dizilis();
+</script>
+</body>
+</html>

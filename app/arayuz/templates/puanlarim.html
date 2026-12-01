@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr">
+<head th:replace="~{parcalar :: head('Puanlarım')}"></head>
+<body>
+<nav th:replace="~{parcalar :: menu('puan')}"></nav>
+<main>
+    <h1>Puanlarım</h1>
+    <p class="soluk" th:if="${secili == null}">Henüz puanı hesaplanmış hafta yok.</p>
+
+    <form method="get" th:action="@{/puanlarim}" class="kart" th:if="${secili != null}">
+        <label>Hafta
+            <select name="hafta" onchange="this.form.submit()">
+                <option th:each="h : ${haftalar}" th:value="${h.hafta_id}" th:text="${h.hafta_no} + '. hafta'"
+                        th:selected="${h.hafta_id == secili}"></option>
+            </select>
+        </label>
+    </form>
+
+    <th:block th:if="${secili != null}">
+        <p class="mesaj hata" th:if="${ozet == null}">Takımınızın bu hafta kadrosu yoktu (takım daha sonra kuruldu).</p>
+        <div class="kart ozet" th:if="${ozet != null}">
+            <div><b th:text="${ozet.puan}"></b><span>haftalık puan</span></div>
+            <div><b th:text="${ozet.transfer_cezasi}"></b><span>transfer cezası (dahil)</span></div>
+            <div><b th:text="${ozet.haftanin_sirasi}"></b><span>haftanın genel sırası</span></div>
+            <div><b th:text="${ozet.ortalama}"></b><span>tüm takımların ortalaması</span></div>
+            <div><b th:text="${ozet.en_yuksek}"></b><span>haftanın en yükseği</span></div>
+        </div>
+
+        <div class="kart" th:if="${ozet != null}">
+            <h2 style="margin-top:0">Puan dökümü</h2>
+            <p class="aciklama">Puanlar hafta kapanışında yalnızca o haftanın maç olaylarından, sezonun puan kurallarıyla hesaplandı.
+                Yedekler sayılmaz; kaptanın puanı iki katına çıkar.</p>
+            <table class="tablo">
+                <thead><tr><th></th><th>Mevki</th><th>Oyuncu</th><th class="sayi">Dk</th><th class="sayi">Gol</th><th class="sayi">Asist</th>
+                    <th class="sayi">Gol yememe</th><th class="sayi">Kurtarış</th><th class="sayi">Pen. kurt.</th><th class="sayi">Pen. kaç.</th>
+                    <th class="sayi">Sarı</th><th class="sayi">Kırmızı</th><th class="sayi">KK gol</th>
+                    <th class="sayi">Puan</th><th class="sayi">Sayılan</th></tr></thead>
+                <tbody>
+                <tr th:each="d : ${detay}" th:classappend="${d.kaptan_mi} ? 'vurgu'" th:style="${!d.ilk11_mi} ? 'opacity:.55'">
+                    <td th:text="${d.kaptan_mi} ? 'K' : (${d.ilk11_mi} ? '' : 'yedek')"></td>
+                    <td><span class="etiket" th:classappend="${d.mevki}" th:text="${d.mevki}"></span></td>
+                    <td th:text="${d.ad_soyad}"></td>
+                    <td class="sayi" th:text="${d.dakika}"></td>
+                    <td class="sayi" th:text="${d.gol}"></td>
+                    <td class="sayi" th:text="${d.asist}"></td>
+                    <td class="sayi" th:text="${d.gol_yememe}"></td>
+                    <td class="sayi" th:text="${d.kurtaris}"></td>
+                    <td class="sayi" th:text="${d.pen_kurtarma}"></td>
+                    <td class="sayi" th:text="${d.pen_kacirma}"></td>
+                    <td class="sayi" th:text="${d.sari}"></td>
+                    <td class="sayi" th:text="${d.kirmizi}"></td>
+                    <td class="sayi" th:text="${d.kendi_kalesine}"></td>
+                    <td class="sayi" th:text="${d.ham_puan}"></td>
+                    <td class="sayi"><b th:text="${d.sayilan_puan}"></b></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </th:block>
+
+    <h2>Sezon boyunca haftalık puan</h2>
+    <div class="kart">
+        <svg class="grafik" th:if="${grafik.noktalar != ''}"
+             th:attr="viewBox='0 0 ' + ${grafik.genislik} + ' ' + ${grafik.yukseklik}">
+            <polyline th:attr="points=${grafik.noktalar}"></polyline>
+        </svg>
+        <p class="soluk" th:if="${grafik.noktalar != ''}" th:text="'en düşük ' + ${grafik.min} + ' · en yüksek ' + ${grafik.max}
+                 + ' · toplam ' + ${sezon[sezon.size() - 1].kumulatif}"></p>
+    </div>
+</main>
+</body>
+</html>

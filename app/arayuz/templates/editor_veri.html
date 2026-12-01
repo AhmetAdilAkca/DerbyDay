@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr">
+<head th:replace="~{parcalar :: head('Veri Yönetimi')}"></head>
+<body>
+<nav th:replace="~{parcalar :: menu('veri')}"></nav>
+<main>
+    <div th:replace="~{parcalar :: mesajlar}"></div>
+    <h1>Veri Yönetimi</h1>
+    <p class="aciklama">Editör kulüp ve oyuncu ekler, oyuncunun kulübünü değiştirir. Başlangıç fiyatı yalnızca eklerken belirlenir;
+        sonrasında fiyatı yalnızca gece güncellemesi değiştirir. Mevki ve güncel fiyat güncellemesi veritabanı rolünde kapalıdır.
+        Puan geçmişi olan oyuncu silinemez (ON DELETE RESTRICT).</p>
+    <div class="satir">
+        <div class="kart" style="flex:0 0 300px">
+            <h2 style="margin-top:0">Kulüpler</h2>
+            <table class="tablo">
+                <tr th:each="k : ${kulupler}" th:classappend="${k.kulup_id == secili} ? 'vurgu'">
+                    <td><a th:href="@{/editor/veri(kulup=${k.kulup_id})}" th:text="${k.ad}"></a></td>
+                    <td th:text="${k.kisa_ad}"></td>
+                    <td class="sayi" th:text="${k.oyuncu_sayisi}"></td>
+                </tr>
+            </table>
+            <h2>Kulüp ekle</h2>
+            <form method="post" th:action="@{/editor/kulup}" class="form-izgara" style="grid-template-columns:1fr">
+                <label>Ad <input name="ad" required maxlength="60"></label>
+                <label>Kısa ad <input name="kisaAd" required maxlength="5"></label>
+                <label>Şehir <input name="sehir" maxlength="40"></label>
+                <button type="submit">Ekle</button>
+            </form>
+        </div>
+        <div class="kart">
+            <h2 style="margin-top:0">Oyuncular</h2>
+            <table class="tablo">
+                <thead><tr><th>Mevki</th><th>Oyuncu</th><th>Doğum</th><th class="sayi">Fiyat</th><th>Kulüp değiştir</th><th></th></tr></thead>
+                <tbody>
+                <tr th:each="o : ${oyuncular}">
+                    <td><span class="etiket" th:classappend="${o.mevki}" th:text="${o.mevki}"></span></td>
+                    <td th:text="${o.ad_soyad}"></td>
+                    <td th:text="${o.dogum_tarihi}"></td>
+                    <td class="sayi" th:text="${o.guncel_fiyat}"></td>
+                    <td>
+                        <form method="post" th:action="@{/editor/oyuncu/{id}/kulup(id=${o.oyuncu_id})}" class="satir-ici">
+                            <input type="hidden" name="geri" th:value="${secili}">
+                            <select name="kulupId" onchange="this.form.submit()">
+                                <option value="">Serbest</option>
+                                <option th:each="k : ${kulupler}" th:value="${k.kulup_id}" th:text="${k.kisa_ad}"
+                                        th:selected="${k.kulup_id == o.kulup_id}"></option>
+                            </select>
+                        </form>
+                    </td>
+                    <td>
+                        <form method="post" th:action="@{/editor/oyuncu/{id}/sil(id=${o.oyuncu_id})}" class="satir-ici">
+                            <input type="hidden" name="geri" th:value="${secili}">
+                            <button type="submit" class="ikincil">Sil</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+            <h2>Oyuncu ekle</h2>
+            <form method="post" th:action="@{/editor/oyuncu}" class="form-izgara">
+                <label>Ad soyad <input name="adSoyad" required maxlength="80"></label>
+                <label>Doğum tarihi <input name="dogum" type="date"></label>
+                <label>Mevki
+                    <select name="mevki"><option>KL</option><option>DF</option><option>OS</option><option>FV</option></select>
+                </label>
+                <label>Başlangıç fiyatı <input name="fiyat" type="number" step="0.1" min="4.0" value="5.0" required></label>
+                <label>Kulüp
+                    <select name="kulupId">
+                        <option th:each="k : ${kulupler}" th:value="${k.kulup_id}" th:text="${k.ad}" th:selected="${k.kulup_id == secili}"></option>
+                    </select>
+                </label>
+                <button type="submit">Ekle</button>
+            </form>
+        </div>
+    </div>
+</main>
+</body>
+</html>

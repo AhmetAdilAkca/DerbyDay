@@ -1,0 +1,756 @@
+% =====================================================================
+% DerbyDay - Fantezi Futbol Ligi Platformu : Son Rapor (IEEE formati)
+% BIL372 Veritabani Sistemleri, TOBB ETU
+%
+% Derleme:  pdflatex rapor.tex   (iki kez; capraz referanslar icin)
+%           Overleaf: projeyi zip olarak yukleyin, derleyici pdfLaTeX.
+% Sekiller: sekiller/ klasoru. Ekran goruntulerini sekiller/ altina
+%           ekran_*.png adlariyla koyun; varsa otomatik yerlesir.
+% =====================================================================
+\documentclass[conference,a4paper]{IEEEtran}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[turkish,shorthands=:!]{babel}
+\usepackage{times}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{microtype}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cite}
+
+\graphicspath{{sekiller/}}
+\renewcommand{\arraystretch}{1.12}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% Ekran goruntusu: dosya varsa yerlestirir, yoksa yer tutucu kutu cizer
+\newcommand{\ekran}[2]{%
+  \IfFileExists{sekiller/#1}{\includegraphics[width=\linewidth]{#1}}%
+  {\fbox{\parbox[c][3.2cm][c]{0.94\linewidth}{\centering\small\itshape
+   Ekran görüntüsü: \texttt{sekiller/\detokenize{#1}}\\(#2)}}}}
+
+\lstset{
+  basicstyle=\ttfamily\scriptsize, columns=fullflexible, keepspaces=true,
+  breaklines=true, frame=single, rulecolor=\color{black!30},
+  backgroundcolor=\color{black!3}, keywordstyle=\bfseries,
+  commentstyle=\color{black!55}\itshape, showstringspaces=false,
+  xleftmargin=2pt, xrightmargin=2pt, aboveskip=6pt, belowskip=4pt,
+  literate={ç}{{\c{c}}}1 {ğ}{{\u{g}}}1 {ı}{{\i}}1 {ö}{{\"o}}1 {ş}{{\c{s}}}1 {ü}{{\"u}}1
+           {Ç}{{\c{C}}}1 {Ğ}{{\u{G}}}1 {İ}{{\.I}}1 {Ö}{{\"O}}1 {Ş}{{\c{S}}}1 {Ü}{{\"U}}1
+}
+\lstdefinestyle{sql}{language=SQL, morekeywords={WITH,RETURNING,POLICY,FILTER,OVER,PARTITION,ROWS,PRECEDING,
+  ENABLE,LEVEL,SECURITY,USING,CHECK,ROLE,GRANT,REVOKE,DEFERRABLE,INITIALLY,DEFERRED,EXPLAIN,ANALYZE,LATERAL}}
+\lstdefinestyle{java}{language=Java}
+
+\begin{document}
+
+\title{DerbyDay: Fantezi Futbol Ligi Platformu\\
+\large BIL372 Veritabanı Sistemleri Dönem Projesi Son Raporu}
+
+\author{
+\IEEEauthorblockN{Ahmet Adil Akça}
+\IEEEauthorblockA{Bilgisayar Mühendisliği Bölümü\\
+TOBB Ekonomi ve Teknoloji Üniversitesi\\
+Öğrenci no: 231401021}
+\and
+\IEEEauthorblockN{Oğuz Giray Bori}
+\IEEEauthorblockA{Bilgisayar Mühendisliği Bölümü\\
+TOBB Ekonomi ve Teknoloji Üniversitesi\\
+Öğrenci no: 231101076}
+}
+
+\maketitle
+
+\begin{abstract}
+DerbyDay, kullanıcıların sanal bir bütçeyle 15 kişilik futbolcu kadrosu kurduğu ve bu oyuncuların gerçek maç
+olaylarından tanımlı kurallarla puan topladığı bir fantezi futbol ligi platformudur. Bu raporda ara raporda
+tasarlanan 22 tabloluk veritabanının PostgreSQL~16 üzerinde uyarlanması ve Spring Boot ile yazılan üç katmanlı
+web uygulaması anlatılmaktadır. Şema; anahtarlar, CHECK/UNIQUE kısıtları, iş mantığına göre seçilmiş silme
+kuralları, ertelenmiş (DEFERRABLE) bir yabancı anahtar ve kısmi bir tekil indeks içerir. Beş veritabanı rolü
+GRANT/REVOKE ve satır düzeyi güvenlik (RLS) ile ayrılmıştır. Python ile üretilen sentetik veri (en büyük tabloda
+4,65 milyon satır) COPY ile toplu yüklenmiş, 13 iş kuralına uyumu SQL ile denetlenmiş ve hiçbir ihlal
+bulunmamıştır. Sekiz analitik sorgu ve beş uygulama sorgusu indeks öncesi ve sonrası EXPLAIN ANALYZE ile
+ölçülmüş; nokta sorgularında 43--123 kat, 4,65 milyon satırlık tabloda gruplama yapan sorguda 5,4 kat
+hızlanma gözlenmiştir. Uygulama, birden fazla tabloyu değiştiren dokuz işlemi JDBC transaction'ları içinde
+yürütür; 62 senaryoluk uçtan uca testte tüm iş kuralı ihlalleri ROLLBACK ile geri alınmıştır.
+\end{abstract}
+
+\begin{IEEEkeywords}
+veritabanı tasarımı, EER, normalizasyon, PostgreSQL, satır düzeyi güvenlik, transaction, indeks, JDBC, fantezi futbol
+\end{IEEEkeywords}
+
+% =====================================================================
+\section{Gerçek Dünya Probleminin Tanımı}
+% =====================================================================
+Fantezi futbol oyunlarında kullanıcılar (menajerler) gerçek futbolculardan sanal bir takım kurar; oyuncular
+gerçek maçlarda attıkları gol, yaptıkları asist, gördükleri kartlar ve oynadıkları süreye göre puan toplar.
+Fantasy Premier League gibi platformlarda kullanıcılar sabit bütçeyle kadro kurar, her hafta kaptan seçer ve
+sınırlı sayıda ücretsiz transfer yapar; ligler toplam puanla (klasik) ya da haftalık ikili eşleşmelerle
+(head-to-head, H2H) oynanır \cite{fpl}.
+
+DerbyDay bu alanı iki katmanlı bir \emph{miniworld} olarak modeller:
+\begin{itemize}
+\item \textbf{Gerçek futbol katmanı:} 18 kulüplü bir lig, 34 haftalık sezon, maçlar ve maç olayları (gol, asist,
+kart, oyuncu değişikliği, kurtarış).
+\item \textbf{Fantezi katmanı:} kullanıcılar, fantezi takımları, haftalık kadro seçimleri, transferler, günlük
+oyuncu fiyatları, ligler ve haftalık puanlar.
+\end{itemize}
+İki katman Oyuncu, Hafta, Sezon ve Kulüp varlıkları üzerinden bağlanır. Fantezi puanları yalnızca gerçek futbol
+katmanındaki maç olaylarından hesaplanır; proje kapsamında bu olaylar sentetik üretilmiştir.
+
+Sistemin ihtiyaçları: (i) puanların maç olaylarından kurala bağlı ve denetlenebilir biçimde hesaplanması,
+(ii) arkadaş gruplarının özel liglerde klasik ya da H2H biçiminde yarışması, (iii) form, sahiplik oranı ve
+fiyat/performans gibi oyuncu seçimine yardımcı istatistikler ve (iv) yüksek veri hacmidir: her takımın her hafta
+15 oyuncu seçmesi on bin takımda milyonlarca satır üretir. Tek lig ve tek aktif sezon modellenir (şema birden çok
+sezonu destekler); gerçek para, ödeme ve canlı skor entegrasyonu kapsam dışıdır.
+
+% =====================================================================
+\section{Gereksinim Analizi}
+% =====================================================================
+Sistemde dört kullanıcı rolü vardır (Tablo~\ref{tab:roller}). Veritabanı tasarımını 13 iş kuralı belirler:
+
+\begin{enumerate}\setlength\itemsep{1pt}
+\item Her kullanıcının bir sezonda tek fantezi takımı vardır.
+\item Kadro 15 oyuncudur: 2 kaleci (KL), 5 defans (DF), 5 orta saha (OS), 3 forvet (FV).
+\item Bir kadroda aynı kulüpten en fazla 3 oyuncu bulunur.
+\item Başlangıç bütçesi 100,0 birimdir; bakiye hiçbir zaman negatif olamaz.
+\item Her hafta ilk 11 seçilir: 1 KL, en az 3 DF, en az 2 OS, en az 1 FV; puana yalnızca ilk 11 sayılır.
+\item İlk 11'den tam olarak bir kaptan seçilir; kaptanın puanı iki katına çıkar.
+\item Transfer yalnızca aynı mevkideki iki oyuncu arasında ve haftanın transfer kapanışına kadar yapılır.
+\item Her hafta 1 ücretsiz transfer hakkı eklenir (en fazla 5); hakkı aşan her transfer $-4$ puandır.
+\item Fiyatları yalnızca gece güncellemesi değiştirir: günlük net alımı takım sayısının \%1'ini aşan oyuncunun
+fiyatı 0,1 artar, net satışı aşanınki 0,1 düşer; fiyat 4,0'ın altına inmez.
+\item Her takım genel lige ve taraftarı olduğu kulübün ligine otomatik katılır; özel liglere davet koduyla girilir.
+\item H2H liginde takım sayısı çifttir, her takım her hafta tek maç yapar (galibiyet 3, beraberlik 1 puan);
+fikstür oluşturulduktan sonra lige katılınamaz ve ligden ayrılınamaz.
+\item Puanlar hafta kapanışında yalnızca o haftanın maç olaylarından hesaplanır; kapanmış hafta değiştirilemez,
+ertelenen maç puana sayılmaz, puan kuralları sezon içinde değişmez.
+\item Kadro seçimi, transfer, lig üyeliği ve lig eşleşmesindeki takım, hafta ve lig aynı sezona aittir.
+\end{enumerate}
+
+\begin{table}[t]
+\caption{Kullanıcı rolleri}
+\label{tab:roller}
+\centering\footnotesize
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+Rol & Yaptığı işler \\ \midrule
+Kullanıcı (menajer) & Kayıt olur; kadro kurar; ilk 11 ve kaptan seçer; transfer yapar; lig kurar ve katılır; puan ve istatistikleri görür \\
+Veri editörü & Kulüp, oyuncu, başlangıç fiyatı ve fikstürü yönetir; maç sonucu, kadro ve olaylarını girer \\
+Yönetici & Transferleri kilitler, haftayı kapatır, fiyat güncellemesini çalıştırır; puan kurallarını ve kullanıcıları yönetir \\
+Analist & Analitik raporları salt okunur görüntüler \\ \bottomrule
+\end{tabularx}
+\end{table}
+
+Puan değerleri mevkiye göre değişir ve her sezon için \texttt{PuanKurali} tablosunda (sezon, mevki, kural)
+anahtarıyla tutulur (Tablo~\ref{tab:puan}). Gol yememe puanı yalnızca en az 60 dakika oynayan ve takımı gol
+yemeyen oyuncuya verilir; ikinci sarı karttan gelen kırmızı kartta oyuncu toplam $-3$ alır.
+
+\begin{table}[t]
+\caption{Puanlama kuralları (2026 sezonu)}
+\label{tab:puan}
+\centering\footnotesize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Olay & KL & DF & OS & FV \\ \midrule
+1--59 dakika oynama & 1 & 1 & 1 & 1 \\
+60+ dakika oynama & 2 & 2 & 2 & 2 \\
+Gol & 6 & 6 & 5 & 4 \\
+Asist & 3 & 3 & 3 & 3 \\
+Gol yememe (60+ dk) & 4 & 4 & 1 & 0 \\
+Her 3 kurtarış & 1 & 0 & 0 & 0 \\
+Penaltı kurtarma & 5 & 0 & 0 & 0 \\
+Penaltı kaçırma & $-2$ & $-2$ & $-2$ & $-2$ \\
+Sarı kart & $-1$ & $-1$ & $-1$ & $-1$ \\
+Kırmızı kart & $-3$ & $-3$ & $-3$ & $-3$ \\
+Kendi kalesine gol & $-2$ & $-2$ & $-2$ & $-2$ \\ \bottomrule
+\end{tabular}
+\end{table}
+
+% =====================================================================
+\section{Kavramsal Tasarım (EER)}
+% =====================================================================
+EER modelinde 18 varlık tipi vardır; model iki özelleştirme, üç zayıf varlık ve bir üçlü ilişki içerir
+\cite{elmasri}. Şekil~\ref{fig:eer-genel} ana ilişkileri, Şekil~\ref{fig:eer-futbol}--\ref{fig:eer-lig} öz
+nitelikli ayrıntılı diyagramları gösterir.
+
+\begin{itemize}\setlength\itemsep{1pt}
+\item \textbf{Özelleştirmeler:} Olay $\rightarrow$ \{Gol, Kart, Değişiklik\} ayrık ve kısmidir (kurtarış ve penaltı
+olaylarının alt sınıfı yoktur), tanımlayıcı öz nitelik \texttt{olay\_tipi}. Lig $\rightarrow$ \{Genel Lig, Özel Lig\}
+ayrık ve tamdır, tanımlayıcı öz nitelik \texttt{lig\_turu}.
+\item \textbf{Zayıf varlıklar:} Olay (sahibi Maç, kısmi anahtar \texttt{sira\_no}), Oyuncu Fiyatı (sahibi Oyuncu,
+kısmi anahtar \texttt{tarih}) ve Puan Kuralı (sahibi Sezon, kısmi anahtar mevki ve kural).
+\item \textbf{Üçlü ilişki:} Kadro Seçimi, hangi takımın hangi hafta hangi oyuncuyu seçtiğini tutar; ikili ilişkilere
+bölünürse bir oyuncunun bir takımda hangi haftalarda bulunduğu bilgisi kaybolur.
+\item \textbf{İlişkilendirici varlık:} Lig Maçı, H2H liginde bir haftalık eşleşmeyi özel lig, hafta ve ev/deplasman
+rolleriyle iki fantezi takıma bağlar.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{eer_genel.png}
+\caption{EER genel görünümü (öz nitelikler ve Puan Kuralı gösterilmedi).}
+\label{fig:eer-genel}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\begin{minipage}[t]{0.32\textwidth}\centering
+\includegraphics[width=\linewidth]{eer_futbol.png}\\ \footnotesize (a) Gerçek futbol katmanı
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}\centering
+\includegraphics[width=\linewidth]{eer_fantezi.png}\\ \footnotesize (b) Takım, kadro ve transfer
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}\centering
+\includegraphics[width=\linewidth]{eer_ligler.png}\\ \footnotesize (c) Ligler
+\end{minipage}
+\caption{Öz nitelikli ayrıntılı EER diyagramları. Kesik çerçeveli varlıkların öz nitelikleri önceki diyagramdadır.}
+\label{fig:eer-futbol}
+\label{fig:eer-lig}
+\end{figure*}
+
+% =====================================================================
+\section{Mantıksal Tasarım ve Şema Diyagramları}
+% =====================================================================
+EER modeli 22 tabloya dönüştürülmüştür: gerçek futbol katmanında 11 (Kulup, Oyuncu, Sezon, Hafta, Mac,
+MacKadrosu, Olay, Gol, Kart, Degisiklik, PuanKurali), fantezi katmanında 11 (Kullanici, FanteziTakim,
+KadroSecimi, Transfer, Lig, GenelLig, OzelLig, LigUyeligi, LigMaci, TakimHaftaPuani, OyuncuFiyatGecmisi).
+Şema diyagramları Şekil~\ref{fig:sema}'dadır; oklar yabancı anahtardan başvurduğu birincil anahtara gider.
+
+Dönüşümde zayıf varlıklar sahibinin anahtarıyla bileşik birincil anahtar aldı; özelleştirmeler alt sınıf başına
+bir tablo ile, alt sınıf tablosunun birincil anahtarı aynı zamanda üst sınıfa yabancı anahtar olacak şekilde
+dönüştürüldü. N:M ilişkiler (MacKadrosu, LigUyeligi, TakimHaftaPuani) ve üçlü Kadro Seçimi kendi tablolarına
+alındı. LigMaci'nın \texttt{(lig\_id, ev\_takim\_id)} ve \texttt{(lig\_id, dep\_takim\_id)} sütunları
+LigUyeligi'nin \texttt{(lig\_id, takim\_id)} anahtarına başvurur; böylece H2H eşleşmesine yalnızca o ligin üyesi
+olan takımlar girebilir.
+
+\begin{figure*}[t]
+\centering
+\begin{minipage}[t]{0.48\textwidth}\centering
+\includegraphics[width=0.86\linewidth]{sema_futbol.png}\\ \footnotesize (a) Gerçek futbol katmanı, 11 tablo
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}\centering
+\includegraphics[width=0.74\linewidth]{sema_fantezi.png}\\ \footnotesize (b) Fantezi katmanı, 11 tablo
+\end{minipage}
+\caption{Şema diyagramları.}
+\label{fig:sema}
+\end{figure*}
+
+\subsection{Normalizasyon}
+Tüm 22 tablo BCNF'tedir: her tablodaki önemsiz olmayan her işlevsel bağımlılığın sol tarafı bir süper anahtardır.
+\textbf{1NF:} tüm öz nitelikler atomiktir; örneğin bir oyuncunun maçları liste olarak değil MacKadrosu'nda ayrı
+satırlar olarak tutulur. \textbf{2NF:} bileşik anahtarlı 11 tablonun hiçbirinde bir öz nitelik anahtarın yalnızca
+bir parçasına bağlı değildir; KadroSecimi'nde mevki tutulsaydı \texttt{oyuncu\_id $\rightarrow$ mevki} kısmi
+bağımlılığı oluşurdu. \textbf{3NF:} puan değerleri Oyuncu'da değil PuanKurali'nda tutulur
+(\texttt{oyuncu\_id $\rightarrow$ mevki $\rightarrow$ gol\_puani} geçişli bağımlılığı önlenir); Transfer fiyat
+tutmaz, fiyat \texttt{(oyuncu\_id, tarih)} ile OyuncuFiyatGecmisi'nden bulunur; Transfer zaman damgası yerine
+tarih tutar, çünkü kapanış günü yapılan transferler aynı tarihte iki farklı haftaya düşebilir ve
+\texttt{tarih $\rightarrow$ hafta\_id} bağımlılığı yoktur. \textbf{BCNF:} birden fazla aday anahtarı olan Kulup,
+Sezon, Hafta, Mac, Kullanici, FanteziTakim, OzelLig ve LigMaci'nda her belirleyici bir aday anahtardır.
+
+\textbf{Bilinçli tekrarlar:} \texttt{TakimHaftaPuani.puan}, \texttt{Oyuncu.guncel\_fiyat} ve Mac'taki skorlar
+türetilebilir değerlerdir. Tablo içinde bağımlılık yaratmadıkları için normal formu bozmazlar; okumayı
+hızlandırmak için saklanırlar ve kaynaklarıyla aynı transaction içinde yazılırlar.
+
+% =====================================================================
+\section{Tasarımın Uyarlanması}
+% =====================================================================
+
+\subsection{Ortam ve VTYS}
+Veritabanı PostgreSQL~16 üzerinde kurulmuştur. PostgreSQL; satır düzeyi güvenlik (RLS), kısmi indeks,
+ertelenebilir yabancı anahtar, \texttt{COPY} ile toplu yükleme, pencere fonksiyonları ve
+\texttt{EXPLAIN ANALYZE} desteği nedeniyle seçilmiştir \cite{pgdocs}. Uygulama Java~17+ (geliştirmede Java~21),
+Spring Boot~3.3, Thymeleaf ve HikariCP bağlantı havuzuyla yazılmıştır; veritabanına yalnızca PostgreSQL JDBC
+sürücüsüyle bağlanır ve ORM kullanmaz \cite{springboot,hikari}. Sentetik veri Python~3 ve Faker kütüphanesiyle
+üretilmiştir \cite{faker}. Demo ortamı Windows üzerinde yerel PostgreSQL sunucusudur; bu rapordaki
+performans ölçümleri Ubuntu~24.04, 2 vCPU ve 8~GB bellekli bir test ortamında, aynı veriyle alınmıştır
+(veritabanı boyutu 528~MB).
+
+Kurulum yedi SQL dosyası ve bir yükleme betiğiyle yapılır: \texttt{01\_schema.sql} (tablolar ve kısıtlar),
+\texttt{02\_seed\_rules.sql} (sezon ve 44 puan kuralı), \texttt{03\_views.sql}, \texttt{load.sql} (toplu yükleme),
+\texttt{04\_roles.sql}, \texttt{05\_indexes.sql}, \texttt{06\_queries.sql} (S1--S8) ve \texttt{07\_explain.sql}
+(indeks karşılaştırması). Dosya yapısı Ek~\ref{ek:dosyalar}'dedir.
+
+\subsection{Tabloların ve Kısıtların Oluşturulması}
+Tek tabloya ait kurallar CHECK ve UNIQUE kısıtlarıyla veritabanında, birden fazla tabloya bakan kurallar
+(mevki kotası, kulüp sınırı, diziliş, kapanmış haftaya veri girilmemesi, aynı sezon) transaction içinde
+uygulanır. Başlıca kısıtlar Tablo~\ref{tab:kisitlar}'de, silme kuralları Tablo~\ref{tab:silme}'dedir; tüm
+yabancı anahtarlar \texttt{ON UPDATE CASCADE}'dir. Ara rapora ek olarak üç tutarlılık kısıtı eklendi: oynanmış
+maçın skoru boş olamaz, ikinci sarıdan gelen kart kırmızı olmalıdır ve kendi kalesine golde asist olamaz.
+
+\begin{table}[t]
+\caption{Başlıca kısıtlar}
+\label{tab:kisitlar}
+\centering\scriptsize
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.62\linewidth}Y@{}}
+\toprule
+Kısıt (tablo) & Kural \\ \midrule
+\texttt{mevki IN ('KL','DF','OS','FV')} (Oyuncu, PuanKurali) & Geçerli mevkiler \\
+\texttt{ev\_kulup\_id <> dep\_kulup\_id} (Mac) & Kulüp kendisiyle oynamaz \\
+\texttt{UNIQUE (kullanici\_id, sezon\_id)} (FanteziTakim) & Kural 1 \\
+\texttt{bakiye >= 0} (FanteziTakim) & Kural 4 \\
+\texttt{transfer\_hakki BETWEEN 0 AND 5} & Kural 8 \\
+\texttt{NOT kaptan\_mi OR ilk11\_mi} (KadroSecimi) & Kaptan ilk 11'dedir \\
+Kısmi UNIQUE indeks \texttt{(takim\_id, hafta\_id) WHERE kaptan\_mi} & Haftada tek kaptan (kural 6) \\
+\texttt{guncel\_fiyat >= 4.0}, \texttt{fiyat >= 4.0} & En düşük fiyat (kural 9) \\
+\texttt{durum IN ('BEKLIYOR','ACIK', 'KILITLI','TAMAMLANDI')} (Hafta) & Haftanın yaşam döngüsü \\
+\texttt{puan\_cezasi IN (0,-4)} (Transfer) & Kural 8 \\ \bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[t]
+\caption{Silme kuralları}
+\label{tab:silme}
+\centering\scriptsize
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.38\linewidth}>{\raggedright\arraybackslash}p{0.17\linewidth}Y@{}}
+\toprule
+Yabancı anahtar & ON DELETE & Gerekçe \\ \midrule
+FanteziTakim $\rightarrow$ Kullanici & CASCADE & Hesapla takım silinir \\
+KadroSecimi, Transfer, LigUyeligi, TakimHaftaPuani $\rightarrow$ FanteziTakim & CASCADE & Takımın geçmişi takımla gider \\
+LigMaci $\rightarrow$ LigUyeligi & NO ACTION, ertelenmiş & Fikstürü olan takım ligden ayrılamaz; denetim COMMIT anında \\
+OzelLig.kurucu $\rightarrow$ FanteziTakim & SET NULL & Kurucu ayrılsa da lig sürer \\
+Oyuncu.kulup\_id $\rightarrow$ Kulup & SET NULL & Oyuncu serbest kalır \\
+Gol, Kart, Degisiklik $\rightarrow$ Olay & CASCADE & Alt sınıf üst sınıfla silinir \\
+Olay, MacKadrosu $\rightarrow$ Mac & CASCADE & Hatalı maç tüm kayıtlarıyla silinir \\
+Oyuncu'ya başvuranlar & RESTRICT & Geçmişi olan oyuncu silinemez \\
+Sezon, Hafta, Kulup'e başvuranlar & RESTRICT & Verisi olan kayıt silinemez \\ \bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Rol Bazlı Erişim (GRANT/REVOKE ve RLS)}
+Beş veritabanı rolü tanımlanmıştır (Tablo~\ref{tab:dbroller}). Uygulama her rol için ayrı bir bağlantı havuzu
+tutar; giriş ekranı \texttt{dd\_giris}, oturum açılınca hesap türüne uygun rol kullanılır. Son kullanıcılar
+veritabanına doğrudan bağlanamaz. \texttt{dd\_kullanici} için FanteziTakim, KadroSecimi, Transfer ve LigUyeligi
+tablolarında RLS politikaları yazmayı oturumdaki kullanıcının takımıyla sınırlar (Liste~\ref{lst:rls}).
+Uygulama her transaction'ın başında kullanıcıyı \texttt{set\_config('app.kullanici\_id', \ldots, true)} ile bildirir.
+
+\begin{table}[t]
+\caption{Veritabanı rolleri}
+\label{tab:dbroller}
+\centering\footnotesize
+\begin{tabularx}{\linewidth}{@{}lY@{}}
+\toprule
+Rol & Yetkiler \\ \midrule
+\texttt{dd\_giris} & Kullanici'da yalnızca 4 sütuna INSERT (hesap türü yazılamaz), giriş için 4 sütunda SELECT; Kulup'te SELECT \\
+\texttt{dd\_kullanici} & Tüm tablo ve görünümlerde SELECT (Kullanici'da 3 sütun); fantezi tablolarında yazma, RLS ile kendi takımıyla sınırlı \\
+\texttt{dd\_editor} & Gerçek futbol tablolarında tüm yetkiler; Oyuncu'da mevki ve fiyat güncellenemez; fantezi katmanı kapalı \\
+\texttt{dd\_yonetici} & Tüm yetkiler, BYPASSRLS \\
+\texttt{dd\_analist} & Yalnızca SELECT; şifre ve e-posta okunamaz \\ \bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{lstlisting}[style=sql,caption={KadroSecimi için RLS politikaları},label={lst:rls}]
+ALTER TABLE KadroSecimi ENABLE ROW LEVEL SECURITY;
+CREATE POLICY kadrosecimi_okuma ON KadroSecimi
+  FOR SELECT USING (true);
+CREATE POLICY kadrosecimi_sahip ON KadroSecimi
+  FOR ALL TO dd_kullanici
+  USING (takim_id IN (SELECT takim_id FROM FanteziTakim
+                      WHERE kullanici_id = oturum_kullanici()))
+  WITH CHECK (takim_id IN (SELECT takim_id FROM FanteziTakim
+                      WHERE kullanici_id = oturum_kullanici()));
+\end{lstlisting}
+
+Yetkiler her rolle bağlanılarak denenmiştir. İzin verilen işlemler (kayıt, kendi kadrosunu değiştirme, rapor
+okuma, yöneticinin tüm takımlara yazması) başarılı olmuş; şu işlemler veritabanı tarafından reddedilmiştir:
+\texttt{dd\_giris} ile hesap türünü YONETICI yazma ve e-posta okuma; \texttt{dd\_kullanici} ile başka bir takımın
+kadrosunu güncelleme (RLS nedeniyle 0 satır), başkası adına transfer (RLS hatası), şifre karması okuma, oyuncu
+fiyatı ve takım puanı yazma; \texttt{dd\_editor} ile oyuncu mevkii ve fiyatı değiştirme ve fantezi tablolarını
+okuma; \texttt{dd\_analist} ile herhangi bir yazma.
+
+\subsection{Görünümler}
+Puan hesabı ve raporlar beş görünüme dayanır:
+\begin{itemize}\setlength\itemsep{1pt}
+\item \texttt{v\_oyuncu\_hafta\_puani}: oyuncunun haftalık olay dökümü ve puanı; MacKadrosu, Mac, Hafta, Oyuncu,
+Olay, Gol, Kart ve maçın sezonundaki PuanKurali'ndan hesaplanır. Puan değerleri kodda sabit değildir.
+\item \texttt{v\_takim\_hafta\_detay}: takımın 15 oyuncusu; yalnızca ilk 11 sayılır, kaptan $\times 2$.
+\item \texttt{v\_klasik\_siralama}: lig bazında toplam puan ve sıra (RANK).
+\item \texttt{v\_h2h\_puan\_durumu}: H2H liglerinde O--G--B--M, puan ve sıra.
+\item \texttt{v\_oyuncu\_sezon\_istatistik}: oyuncu başına sezon toplamları ve sahiplik oranı.
+\end{itemize}
+Görünümler, iki maçtan oluşan elle kurulmuş bir veri setiyle doğrulanmıştır (\texttt{test\_puanlama.sql}). Bu
+veri setinde gol, asist, kendi kalesine gol, ikinci sarıdan kırmızı, direkt kırmızı, penaltı kaçırma ve
+kurtarma, dört kurtarış, 59 ve 60 dakikalık gol yememe sınırı ve ertelenen maç bulunur. Görünümlerin hesapladığı
+8 oyuncu puanı, 4 takım puanı (kaptan ve $-4$ transfer cezası dahil) ve H2H puan durumu, önceden elle hesaplanan
+değerlerle birebir aynı çıkmıştır.
+
+\subsection{Veri Yükleme}
+Kulüp listesi olarak 18 gerçek Süper Lig kulübü kullanılmış; oyuncular Faker (tr\_TR) ile üretilmiştir. Veri,
+sezon ortası bir senaryoyu yansıtır: 1--30. haftalar oynanıp kapanmış, 31. hafta transfere açıktır. Üretici
+(\texttt{generate.py}) sırasıyla şunları yapar: çift devreli fikstür (306 maç, 2 ertelenen maç), Poisson
+dağılımlı skorlar ve skorla birebir tutarlı gol olayları, 10.000 kullanıcı ve bütçe, mevki ve kulüp kurallarına
+uyan ilk kadrolar, her gün kurallara uygun transferler ve her gece aynı kuralla çalışan fiyat güncellemesi.
+Transfer kapanışında kadrolar sonraki haftaya kopyalanır. Puanlar Python'da hesaplanmaz: yüklemeden sonra hafta
+kapanışı SQL'i her hafta için çalışır ve puanları maç olaylarından üretir.
+
+Veriler CSV dosyalarına yazılır ve \texttt{\textbackslash copy} (psql'in \texttt{COPY \ldots{} FROM STDIN}
+sarmalayıcısı) ile tek akışta yüklenir; tekli INSERT kullanılmaz, indeksler yüklemeden sonra kurulur. Üretim
+yaklaşık 1~dakika, yükleme ve 30 haftanın puan hesabı yaklaşık 2~dakika sürmüştür (bunun yaklaşık 1,5~dakikası
+4,65 milyon satırlık KadroSecimi'dir). Satır sayıları Tablo~\ref{tab:hacim}'dadır.
+
+\begin{table}[t]
+\caption{Yüklenen veri hacmi}
+\label{tab:hacim}
+\centering\footnotesize
+\begin{tabular}{@{}lr|lr@{}}
+\toprule
+Tablo & Satır & Tablo & Satır \\ \midrule
+KadroSecimi & 4.650.000 & Kullanici & 10.003 \\
+TakimHaftaPuani & 300.000 & FanteziTakim & 10.000 \\
+Transfer & 267.131 & MacKadrosu & 7.504 \\
+OyuncuFiyatGecmisi & 107.856 & Olay & 4.766 \\
+LigMaci & 83.504 & Lig / OzelLig & 2.519 / 2.500 \\
+LigUyeligi & 36.924 & Oyuncu / Mac & 504 / 306 \\ \bottomrule
+\end{tabular}
+\end{table}
+
+Yüklenen verinin iş kurallarına uyumu \texttt{veri\_dogrulama.sql} ile 17 denetimle sınanmıştır: kadro kotası,
+kulüp sınırı, ilk kadro bütçesi, diziliş, tek kaptan, transferin aynı mevkide ve transfer dönemi içinde olması,
+ücretsiz hak sınırı, günlük fiyat değişiminin en fazla 0,1 olması, \textbf{her fiyat değişiminin bir önceki
+günün net transfer talebiyle birebir uyumu}, güncel fiyatın son fiyat kaydına eşitliği, H2H'de haftada tek maç
+ve tam fikstür, tamamlanan haftalarda açık maç ve eksik puan bulunmaması, aynı sezon kuralı ve ardışık haftalarda
+kadro farkının o haftanın transfer sayısını aşmaması. \textbf{Tüm denetimlerde ihlal sayısı 0'dır.} Ortalama
+haftalık takım puanı 31,3'tür.
+
+\subsection{İndeksler}
+Ara rapordaki indeks planı uygulanmıştır (Tablo~\ref{tab:indeks}). Tek kaptan indeksi bir iş kuralı olduğu için
+şemayla birlikte, diğer yedi indeks toplu yüklemeden sonra kurulur.
+
+\begin{table}[t]
+\caption{İndeksler}
+\label{tab:indeks}
+\centering\footnotesize
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.5\linewidth}Y@{}}
+\toprule
+İndeks (sütunlar) & Hızlandırdığı iş \\ \midrule
+\texttt{ix\_kadro\_hafta\_oyuncu} KadroSecimi (hafta\_id, oyuncu\_id) & Sahiplik ve kaptanlık oranları (S2) \\
+\texttt{ux\_kadro\_tek\_kaptan} KadroSecimi (takim\_id, hafta\_id) WHERE kaptan\_mi & Kural 6 \\
+\texttt{ix\_thp\_hafta\_puan} TakimHaftaPuani (hafta\_id, puan DESC) & Haftalık sıralama (U1) \\
+\texttt{ix\_transfer\_takim\_hafta} Transfer (takim\_id, hafta\_id) & Transfer geçmişi, S5 (U2) \\
+\texttt{ix\_olay\_oyuncu\_tip} Olay (oyuncu\_id, olay\_tipi) & Oyuncu istatistikleri (U4) \\
+\texttt{ix\_mackadrosu\_oyuncu} MacKadrosu (oyuncu\_id) & Dakika toplamları (U4) \\
+\texttt{ix\_liguyeligi\_takim} LigUyeligi (takim\_id) & Takımın ligleri (U3) \\
+\texttt{ix\_transfer\_tarih} Transfer (tarih) & Gece güncellemesi, S8 (U5) \\ \bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Sorgu Tasarımları ve Maliyet Analizi}
+Sekiz analitik sorgu (Tablo~\ref{tab:sorgular}) her biri en az üç tablo birleştirir, alt sorgu ve GROUP BY/HAVING
+ya da pencere fonksiyonu içerir. Sorgular \texttt{06\_queries.sql} dosyasında tek kaynaktadır; uygulama aynı dosyayı
+okuyup parametreleri PreparedStatement'a bağlar. Liste~\ref{lst:s3} örnek olarak S3'ü gösterir: oyuncu $\times$
+hafta ızgarası sayesinde oynamadığı hafta 0 puan sayılır ve form, son beş haftanın kayan ortalamasıdır.
+
+\begin{table*}[t]
+\caption{Analitik sorgular}
+\label{tab:sorgular}
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{@{}lp{4.2cm}p{4.4cm}Yp{2.9cm}@{}}
+\toprule
+\# & Soru & Birleşen tablolar & Alt sorgu & Gruplama / pencere \\ \midrule
+S1 & Özel lig sıralaması ve haftadan haftaya sıra değişimi & LigUyeligi, FanteziTakim, Kullanici, TakimHaftaPuani, Hafta & Kümülatif puanlar (iç içe üç seviye) & SUM, RANK, LAG OVER \\
+S2 & Haftanın en çok seçilen ve kaptan yapılan oyuncuları & KadroSecimi, Hafta, Oyuncu, Kulup & Haftadaki toplam takım sayısı & GROUP BY; HAVING sahiplik $\geq$ \%10 \\
+S3 & Son 5 haftanın en formda oyuncuları & v\_oyuncu\_hafta\_puani, Hafta, Oyuncu, Kulup & Oyuncu $\times$ hafta ızgarası; son kapanan hafta & AVG OVER (ROWS 4 PRECEDING) \\
+S4 & Mevki ortalamasından iyi fiyat/performans & Oyuncu, Kulup, MacKadrosu, Mac, Hafta, görünüm & Mevki ortalaması (ilişkili alt sorgu) & GROUP BY; HAVING $\geq$ 5 maçta 60+ dk \\
+S5 & Kötü transferler: satılan oyuncu sonraki 3 haftada alınandan çok puan getirdi & LigUyeligi, FanteziTakim, Transfer, Hafta, Oyuncu (2 kez), görünüm & Sonraki 3 haftanın puan toplamı (pencere ile) & GROUP BY takım; HAVING $\geq$ 3 \\
+S6 & H2H puan durumu & LigMaci, TakimHaftaPuani (2 kez), FanteziTakim & Maç başına iki satır (UNION ALL) & GROUP BY; RANK OVER \\
+S7 & 90 dakika başına gol katkısı & Olay, Gol, MacKadrosu, Oyuncu, Kulup & Oyuncunun toplam dakikası & GROUP BY; HAVING $\geq$ 900 dk; RANK OVER mevki \\
+S8 & Son 4 haftada fiyatı en çok yükselenler ve onları alan takım sayısı & OyuncuFiyatGecmisi, Oyuncu, Kulup, Transfer & 28 gün önceki fiyat & GROUP BY; RANK OVER mevki \\ \bottomrule
+\end{tabularx}
+\end{table*}
+
+\begin{lstlisting}[style=sql,caption={S3: son 5 haftanın en formda oyuncuları},label={lst:s3}]
+SELECT o.ad_soyad, k.kisa_ad, f.form
+FROM (SELECT g.oyuncu_id, g.hafta_no,
+        AVG(COALESCE(p.puan,0)) OVER (PARTITION BY g.oyuncu_id
+          ORDER BY g.hafta_no
+          ROWS BETWEEN 4 PRECEDING AND CURRENT ROW) AS form
+      FROM (SELECT oy.oyuncu_id, h.hafta_id, h.hafta_no
+            FROM Oyuncu oy CROSS JOIN Hafta h
+            WHERE h.sezon_id = :sezon
+              AND h.durum = 'TAMAMLANDI') g
+      LEFT JOIN v_oyuncu_hafta_puani p
+        ON p.oyuncu_id = g.oyuncu_id
+       AND p.hafta_id = g.hafta_id) f
+JOIN Oyuncu o ON o.oyuncu_id = f.oyuncu_id
+JOIN Kulup  k ON k.kulup_id = o.kulup_id
+WHERE f.hafta_no = (SELECT MAX(hafta_no) FROM Hafta
+       WHERE durum = 'TAMAMLANDI' AND sezon_id = :sezon)
+ORDER BY f.form DESC LIMIT 20;
+\end{lstlisting}
+
+\textbf{Ölçüm yöntemi.} \texttt{07\_explain.sql} yedi indeksi kaldırır, istatistikleri tazeler (ANALYZE) ve
+sorguları \texttt{EXPLAIN (ANALYZE)} ile çalıştırır; ardından indeksleri kurup aynı sorguları yeniden çalıştırır
+\cite{pgexplain}. Önbellek etkisini azaltmak için betik üç kez çalıştırılmış, son iki çalıştırmanın ortalaması
+alınmıştır. Sekiz analitik sorguya ek olarak uygulamanın sık kullandığı beş kısa sorgu (U1--U5) ölçülmüştür.
+Sonuçlar Tablo~\ref{tab:explain}'dadır: \emph{maliyet}, planlayıcının üst düğüm için tahmin ettiği toplam
+maliyettir; \emph{süre}, gerçek çalışma süresidir.
+
+\begin{table*}[t]
+\caption{İndeks öncesi ve sonrası sorgu maliyeti ve çalışma süresi (EXPLAIN ANALYZE)}
+\label{tab:explain}
+\centering\footnotesize
+\begin{tabular}{@{}llrrrrrl@{}}
+\toprule
+\multirow{2}{*}{\#} & \multirow{2}{*}{Sorgu} & \multicolumn{2}{c}{Tahmini maliyet} & \multicolumn{2}{c}{Süre (ms)} & \multirow{2}{*}{Hızlanma} & \multirow{2}{*}{İndeksli planda kullanılan indeks} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+ & & önce & sonra & önce & sonra & & \\ \midrule
+U1 & Haftanın en iyi 10 takımı & 5.210 & 10 & 17,6 & 0,1 & 123$\times$ & ix\_thp\_hafta\_puan \\
+U5 & Gece güncellemesi: günlük net talep & 8.981 & 62 & 33,8 & 0,6 & 53$\times$ & ix\_transfer\_tarih \\
+U2 & Takımın transfer geçmişi & 4.983 & 137 & 17,0 & 0,3 & 49$\times$ & ix\_transfer\_takim\_hafta \\
+U3 & Takımın ligleri & 695 & 52 & 1,6 & 0,04 & 43$\times$ & ix\_liguyeligi\_takim \\
+U4 & Oyuncu detayı: olaylar ve dakikalar & 338 & 40 & 0,8 & 0,1 & 8$\times$ & ix\_olay\_oyuncu\_tip, ix\_mackadrosu\_oyuncu \\
+S2 & En çok seçilen ve kaptan yapılanlar & 140.879 & 77.710 & 856,1 & 157,1 & 5,4$\times$ & ix\_kadro\_hafta\_oyuncu \\
+S5 & Kötü transferler & 8.625 & 3.670 & 80,8 & 49,5 & 1,6$\times$ & ix\_transfer\_takim\_hafta \\
+S8 & Fiyatı en çok yükselenler & 41.041 & 37.594 & 146,3 & 117,2 & 1,2$\times$ & ix\_transfer\_tarih \\
+S1 & Özel lig sıralaması & 141 & 141 & 1,0 & 1,0 & 1,0$\times$ & --- (birincil anahtarlar yeterli) \\
+S3 & Form tablosu & 3.002 & 3.002 & 64,0 & 59,4 & 1,1$\times$ & --- \\
+S4 & Fiyat/performans & 110.602 & 110.602 & 134,4 & 119,0 & 1,1$\times$ & --- (küçük tablolar) \\
+S6 & H2H puan durumu & 3.570 & 3.570 & 23,1 & 20,5 & 1,1$\times$ & --- (birincil anahtarlar yeterli) \\
+S7 & 90 dakika başına gol katkısı & 344 & 344 & 4,2 & 3,4 & 1,2$\times$ & --- (küçük tablolar) \\ \bottomrule
+\end{tabular}
+\end{table*}
+
+\textbf{Değerlendirme.} Seçici nokta sorgularında (U1--U3, U5) planlayıcı indekssiz durumda tabloyu baştan sona
+okur (\emph{Seq Scan}); indeksle yalnızca ilgili satırlara gider ve maliyet iki üç büyüklük mertebesi düşer. U1'de
+\texttt{(hafta\_id, puan DESC)} indeksi sıralamayı da ortadan kaldırır: planlayıcı ilk 10 satırı indeksten sıralı
+okuyup durur. S2'de 4,65 milyon satırlık KadroSecimi taramasının yerini, tek haftanın 150.000 satırını bulan
+\emph{Bitmap Index Scan} ve yalnızca bu satırları okuyan \emph{Bitmap Heap Scan} alır; kalan süre gruplama ve
+sıralamadan gelir. S5 ve S8'de indeks yalnızca sorgunun bir dalını
+hızlandırır; sürenin büyük kısmı görünümdeki puan hesabıdır. S8'de 28 günlük tarih aralığı Transfer tablosunun
+yaklaşık \%13'üne denk geldiğinden kazanç sınırlıdır: seçicilik düştükçe indeks taramasının avantajı azalır.
+S1, S3, S4, S6 ve S7 ya birincil anahtarlarla zaten verimli çalışır ya da birkaç bin satırlık tablolarla
+çalıştığı için indeksten belirgin kazanç sağlamaz. Bu gözlem, indekslerin yalnızca büyük tablolarda ve seçici
+koşullarda yarar sağladığını, her sütuna indeks eklemenin gerekmediğini göstermektedir.
+
+\subsection{Transaction Yönetimi}
+Birden fazla satırı ya da tabloyu değiştiren dokuz işlem tek transaction içinde yürür
+(Tablo~\ref{tab:tx}). Transaction yönetimi veri katmanında tek bir metotta toplanmıştır
+(Liste~\ref{lst:islem}): \texttt{setAutoCommit(false)} ile başlar, RLS için oturumdaki kullanıcıyı bildirir,
+işi çalıştırır, \texttt{commit()} eder; herhangi bir hata ya da iş kuralı ihlalinde \texttt{rollback()} ile tüm
+değişiklikleri geri alır \cite{jdbc}.
+
+\begin{lstlisting}[style=java,caption={Veri katmanında transaction yönetimi (Db.islem)},label={lst:islem}]
+public <T> T islem(Rol rol, Integer kullaniciId, Islem<T> is) {
+  try (Connection c = baglan(rol)) {
+    c.setAutoCommit(false);                         // BEGIN
+    try {
+      if (kullaniciId != null)                      // RLS
+        tek(c, "SELECT set_config('app.kullanici_id', ?, true)",
+            kullaniciId.toString());
+      T sonuc = is.calistir(c);
+      c.commit();                                   // COMMIT
+      return sonuc;
+    } catch (SQLException | RuntimeException e) {
+      c.rollback();                                 // ROLLBACK
+      throw cevir(e);   // kullaniciya anlasilir mesaj
+    } finally { c.setAutoCommit(true); }
+  } catch (SQLException e) { throw cevir(e); }
+}
+\end{lstlisting}
+
+\begin{table*}[t]
+\caption{Transaction'lar, ROLLBACK nedenleri ve testte doğrulanan durumlar}
+\label{tab:tx}
+\centering\footnotesize
+\begin{tabularx}{\textwidth}{@{}lp{2.6cm}p{4.3cm}p{4.2cm}Y@{}}
+\toprule
+\# & İşlem (rol) & Değişen tablolar & ROLLBACK nedenleri & Testte doğrulanan \\ \midrule
+1 & Kadro oluşturma (kullanıcı) & FanteziTakim, KadroSecimi (15), LigUyeligi & Bütçe aşımı, mevki kotası, kulüp sınırı, ikinci takım & Bütçe aşımında takım satırı oluşmadı \\
+2 & İlk 11 ve kaptan (kullanıcı) & KadroSecimi (15) & Diziliş kurala uymuyor, kaptan yedekte, kapanış geçti & İki kaleci ve yedek kaptan reddedildi \\
+3 & Transfer (kullanıcı) & KadroSecimi, Transfer, FanteziTakim & Kapanış geçti, çıkan kadroda yok, farklı mevki, yetersiz bakiye, kulüp sınırı & Yetersiz bakiyede hak ve transfer sayısı değişmedi \\
+4 & Özel lig kurma (kullanıcı) & Lig, OzelLig, LigUyeligi & Davet kodu çakışması, takım yok & Kod ile katılma, tekrar katılma reddi \\
+5 & H2H fikstür (kurucu) & LigMaci (tüm haftalar) & H2H değil, takım sayısı tek, fikstür var, kurucu değil & Tek takımda ve kurucu olmayanda red; fikstür sonrası ayrılma COMMIT'te reddedildi \\
+6 & Maç sonucu girişi (editör) & Mac, MacKadrosu, Olay, Gol, Kart, Degisiklik & Gol sayısı skorla tutmuyor, kadroda olmayan oyuncuya olay, hafta kapanmış & Bilerek yanlış skor girildiğinde tüm maç kaydı geri alındı \\
+7 & Transfer kilidi (yönetici) & Hafta (2), FanteziTakim, KadroSecimi (kopya) & Kopya satır sayısı tutmuyor, sonraki hafta açık & 10.001 kadro kopyalandı \\
+8 & Hafta kapanışı (yönetici) & TakimHaftaPuani, Hafta & Sonucu girilmemiş ve ertelenmemiş maç var & Bekleyen maçta red; sonra 10.001 takım puanlandı \\
+9 & Gece fiyat güncellemesi (yönetici) & Oyuncu, OyuncuFiyatGecmisi & Herhangi bir adım başarısız, o günün güncellemesi zaten yapılmış & Kaçırılan geceler sırayla işlendi; bugüne yetişince yeniden çalıştırma reddedildi \\ \bottomrule
+\end{tabularx}
+\end{table*}
+
+\textbf{Eşzamanlılık.} Transfer ve ilk 11 kaydı önce kendi takım satırını \texttt{SELECT \ldots{} FOR UPDATE} ile
+kilitler, haftanın durumunu bu kilitten sonra okur. Transfer kilidi ise önce haftayı \texttt{KILITLI} yapar,
+ardından transfer haklarını eklerken tüm takım satırlarını kilitler ve kadroları kopyalar. Süren bir transfer ya
+kopyadan önce biter ya da durumu \texttt{KILITLI} görüp geri alınır; transfer takım satırını aldıktan sonra başka
+kilit beklemediği için kilitlenme (deadlock) oluşmaz.
+
+\textbf{Ertelenmiş kısıt.} Fikstürü oluşturulmuş bir ligden ayrılma isteğinde DELETE ifadesi başarılı görünür,
+ancak LigMaci'nın \texttt{DEFERRABLE INITIALLY DEFERRED} yabancı anahtarı COMMIT anında ihlali yakalar ve
+transaction geri alınır. Lig silindiğinde ise eşleşmeler OzelLig üzerinden aynı transaction'da silindiği için
+engel oluşmaz.
+
+Servis katmanı, 62 senaryodan oluşan uçtan uca bir testle gerçek veritabanı üzerinde sınanmıştır: kayıt ve giriş,
+kadro kurma, ilk 11, transfer, RLS, lig kurma ve katılma, H2H fikstürü, transfer kilidi, maç sonuçları, hafta
+kapanışı, fiyat güncellemesi, rol yetkileri ve S1--S8'in kullanıcı ve analist rolleriyle çalıştırılması. Tüm
+senaryolar beklenen sonucu vermiştir.
+
+% =====================================================================
+\section{Uygulama Programı Tanıtımı ve Örnek Kullanım}
+% =====================================================================
+
+\subsection{Mimari}
+Uygulama üç katmanlı bir web uygulamasıdır (Şekil~\ref{fig:mimari}):
+\begin{itemize}\setlength\itemsep{1pt}
+\item \textbf{Sunum katmanı} (\texttt{web} paketi): Spring MVC denetleyicileri ve Thymeleaf sayfaları; menüler
+hesap türüne göre açılır \cite{thymeleaf}.
+\item \textbf{İş katmanı} (\texttt{servis} paketi): iş kuralları ve dokuz transaction; Kadro, Transfer, Lig, Maç,
+Hafta, Puan, Veri ve Analitik servisleri.
+\item \textbf{Veri katmanı} (\texttt{db} paketi): JDBC, PreparedStatement, rol başına bağlantı havuzu ve veritabanı
+hatalarını anlaşılır mesajlara çeviren katman (ör. \texttt{fantezitakim\_bakiye\_check} $\rightarrow$
+``Bakiye yetersiz'').
+\end{itemize}
+Sentetik veri uygulamadan geçmez; Python üreticinin CSV dosyaları doğrudan yüklenir.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{mimari.png}
+\caption{Üç katmanlı mimari ve veri yükleme yolu.}
+\label{fig:mimari}
+\end{figure}
+
+\subsection{Menüler}
+Menüler ve kullandıkları transaction'lar Tablo~\ref{tab:menuler}'dedir. Sağ üst köşede oturumdaki kullanıcının
+hangi veritabanı rolüyle bağlı olduğu gösterilir.
+
+\begin{table}[t]
+\caption{Menüler}
+\label{tab:menuler}
+\centering\footnotesize
+\begin{tabularx}{\linewidth}{@{}p{1.6cm}p{1.35cm}Y@{}}
+\toprule
+Menü & Rol & Fonksiyonlar \\ \midrule
+Giriş / Kayıt & Herkes & Hesap oluşturma, giriş, taraftarı olunan kulüp \\
+Takımım & Kullanıcı & Kadro kurma (canlı bütçe/kota denetimi), ilk 11 ve kaptan \\
+Transfer Pazarı & Kullanıcı & Mevki, fiyat ve forma göre arama; transfer; geçmiş; oyuncu detayı ve fiyat grafiği \\
+Liglerim & Kullanıcı & Özel lig kurma, davet koduyla katılma, ayrılma, sıralama (S1), kötü transferler (S5), H2H fikstürü ve puan durumu \\
+Puanlarım & Kullanıcı & Haftalık puan dökümü, haftanın sırası, sezon grafiği \\
+İstatistikler & Kullanıcı, analist & Form (S3), en çok seçilenler (S2), fiyat/performans (S4), gol katkısı (S7), yükselenler (S8) \\
+Maç Merkezi & Editör & Maç sonucu girişi (simülasyonla), haftayı simüle et, erteleme, sonucu silme \\
+Veri Yönetimi & Editör & Kulüp ve oyuncu ekleme, oyuncunun kulübünü değiştirme, silme \\
+Hafta Yönetimi & Yönetici & Transfer kilidi, hafta kapanışı, gece fiyat güncellemesi, kapanış zamanı \\
+Puan Kuralları, Kullanıcılar & Yönetici & Kuralları sezon başlamadan düzenleme, hesap türü değiştirme \\
+Raporlar & Yönetici, analist & S1--S8, parametreler, EXPLAIN ANALYZE planı \\ \bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Örnek Kullanım: Bir Haftanın Yaşam Döngüsü}
+Demo, verinin sezon ortası durumundan başlayarak bir haftanın tamamını uygulama üzerinden yürütür:
+\begin{enumerate}\setlength\itemsep{1pt}
+\item \textbf{Menajer} (\texttt{demo1}) ilk 11'ini ve kaptanını değiştirir, Transfer Pazarı'ndan bir transfer yapar.
+Bütçeyi aşan bir transfer denendiğinde ``Bakiye yetersiz'' mesajı alır ve bakiye değişmez (Şekil~\ref{fig:ekran1}).
+\item \textbf{Yönetici} transferleri kilitler: 31. hafta \texttt{KILITLI} olur, kadrolar 32. haftaya kopyalanır,
+32. haftanın transfer dönemi açılır.
+\item \textbf{Editör} önce ``Hatalı skorla dene'' ile skoru olaylarla tutmayan bir sonuç girer; işlem ROLLBACK
+ile geri alınır (Şekil~\ref{fig:ekran2}). Ardından ``Haftayı simüle et'' ile maç sonuçlarını girer, bir maçı
+erteler.
+\item \textbf{Yönetici} 31. haftayı kapatır; 10.000'i aşkın takımın puanı tek transaction'da hesaplanır. Gece fiyat
+güncellemesini çalıştırır.
+\item \textbf{Menajer} Puanlarım'da yeni haftanın oyuncu bazında puan dökümünü, Liglerim'de sıra değişimini görür.
+\item \textbf{Analist} Raporlar'da S2'yi çalıştırır ve EXPLAIN ANALYZE planında indeks kullanımını gösterir.
+\end{enumerate}
+
+\begin{figure}[t]
+\centering
+\ekran{ekran_takim.png}{Takımım: ilk 11 ve kaptan seçimi}
+\caption{Takımım ekranı.}
+\label{fig:ekran1}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\ekran{ekran_mac_merkezi.png}{Maç Merkezi: hatalı skorda ROLLBACK mesajı}
+\caption{Maç Merkezi: tutarlılık denetimi ve ROLLBACK.}
+\label{fig:ekran2}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\ekran{ekran_rapor.png}{Raporlar: S2 ve EXPLAIN ANALYZE planı}
+\caption{Raporlar ekranı ve sorgu planı.}
+\label{fig:ekran3}
+\end{figure}
+
+% =====================================================================
+\section{Sonuç}
+% =====================================================================
+Ara raporda tasarlanan veritabanı ve uygulama eksiksiz olarak gerçekleştirilmiştir. 22 tabloluk BCNF şema
+PostgreSQL üzerinde kısıtlar, iş mantığına göre seçilmiş silme kuralları, beş görünüm, beş rol ve RLS ile
+kurulmuştur. Sentetik veri, gerçekçi bir sezon ortasını yansıtacak biçimde üretilmiş, 250.000 satır şartını üç
+tablo aşmıştır ve 13 iş kuralına uyumu SQL ile denetlenmiştir. İndeks deneyleri, seçici sorgularda indekslerin
+maliyeti iki üç büyüklük mertebesi düşürdüğünü, küçük tablolarda ve düşük seçicilikte ise kazancın sınırlı
+kaldığını göstermiştir. Uygulama, birden fazla tabloyu değiştiren her işlemi transaction içinde yürütmekte ve iş
+kuralı ihlallerinde veriyi tutarlı bırakmaktadır.
+
+\textbf{Ara rapordan farklar.} (i) Sezon, açık olan 31. haftanın transfer kapanışı gerçek takvime denk gelecek
+şekilde 1 Mayıs -- 27 Aralık 2026 olarak alınmış ve ``2026'' adlandırılmıştır. (ii) Yeni takımlar 0 transfer
+hakkıyla başlar; hak her transfer kilidinde eklenir. (iii) Şemaya üç tutarlılık kısıtı eklenmiştir. (iv) Roller,
+uygulamanın her rol için ayrı bağlantı havuzu kurabilmesi için giriş yapabilen (LOGIN) roller olarak tanımlanmıştır.
+(v) Maç Merkezi'nde sonuçlar demo için simülasyonla üretilir; yazma işlemi ara rapordaki transaction ve
+denetimlerle yapılır.
+
+\textbf{Sınırlılıklar ve geliştirme.} Otomatik yedek değişikliği ve bonus puan sistemi kapsam dışıdır; bu yüzden
+haftalık ortalama (31,3) gerçek platformlardan düşüktür. Zamanlanmış görevler (transfer kilidi, gece güncellemesi)
+yönetici ekranından elle tetiklenir; bunlar bir zamanlayıcıya bağlanabilir. KadroSecimi'nin sezonla doğrusal
+büyümesi, ileride hafta bazında bölümleme (partitioning) ile yönetilebilir.
+
+% =====================================================================
+\begin{thebibliography}{9}
+\bibitem{elmasri} R.~Elmasri and S.~B.~Navathe, \emph{Fundamentals of Database Systems}, 7th~ed. Pearson, 2016.
+\bibitem{pgdocs} The PostgreSQL Global Development Group, ``PostgreSQL 16 Documentation: Row Security Policies,
+Partial Indexes, COPY,'' 2024. [Online]. Available: \url{https://www.postgresql.org/docs/16/}
+\bibitem{pgexplain} The PostgreSQL Global Development Group, ``Using EXPLAIN,'' \emph{PostgreSQL 16
+Documentation}, ch.~14.1. [Online]. Available: \url{https://www.postgresql.org/docs/16/using-explain.html}
+\bibitem{jdbc} Oracle, ``JDBC Basics: Using Transactions,'' \emph{The Java Tutorials}. [Online]. Available:
+\url{https://docs.oracle.com/javase/tutorial/jdbc/basics/transactions.html}
+\bibitem{springboot} VMware, ``Spring Boot Reference Documentation, version 3.3.'' [Online]. Available:
+\url{https://docs.spring.io/spring-boot/}
+\bibitem{thymeleaf} The Thymeleaf Team, ``Tutorial: Thymeleaf + Spring,'' version 3.1. [Online]. Available:
+\url{https://www.thymeleaf.org/documentation.html}
+\bibitem{hikari} B.~Wooldridge, ``HikariCP: A solid, high-performance JDBC connection pool.'' [Online].
+Available: \url{https://github.com/brettwooldridge/HikariCP}
+\bibitem{faker} D.~Faraglia et al., ``Faker: a Python package that generates fake data.'' [Online]. Available:
+\url{https://faker.readthedocs.io/}
+\bibitem{fpl} Premier League, ``Fantasy Premier League: Rules.'' [Online]. Available:
+\url{https://fantasy.premierleague.com/help/rules}
+\end{thebibliography}
+
+% =====================================================================
+\appendices
+\section{Teslim Edilen Dosyalar}
+\label{ek:dosyalar}
+\begin{scriptsize}
+\begin{verbatim}
+derbyday/
+  README.md              kurulum adimlari
+  DENEME_REHBERI.md      uygulamada denenecekler
+  db/                    veritabani (01-05 sirayla)
+    01_schema.sql        22 tablo ve kisitlar
+    02_seed_rules.sql    sezon ve puan kurallari
+    03_views.sql         5 gorunum
+    04_roles.sql         5 rol, GRANT/REVOKE, RLS
+    05_indexes.sql       7 indeks
+    06_queries.sql       S1-S8
+    07_explain.sql       indeks oncesi/sonrasi
+    07_explain_sorgular.sql
+    test_puanlama.sql    puan hesabi testi
+    veri_dogrulama.sql   13 is kurali denetimi
+  datagen/               sentetik veri
+    generate.py          CSV ureticisi
+    load.sql             toplu yukleme + puan hesabi
+  app/                   Java uygulamasi
+    calistir.bat         baslatma
+    pom.xml              Maven ayarlari
+    kod/web/             sunum katmani
+    kod/servis/          is katmani
+    kod/db/              veri katmani
+    arayuz/              HTML sayfalari, ayarlar
+  rapor/                 bu rapor (LaTeX)
+\end{verbatim}
+\end{scriptsize}
+
+\end{document}

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr">
+<head th:replace="~{parcalar :: head(${oyuncu.ad_soyad})}"></head>
+<body>
+<nav th:replace="~{parcalar :: menu('transfer')}"></nav>
+<main>
+    <h1><span th:text="${oyuncu.ad_soyad}"></span>
+        <span class="etiket" th:classappend="${oyuncu.mevki}" th:text="${oyuncu.mevki}"></span></h1>
+    <div class="kart ozet">
+        <div><b th:text="${oyuncu.kulup} ?: 'Serbest'"></b><span>kulüp</span></div>
+        <div><b th:text="${oyuncu.guncel_fiyat}"></b><span>güncel fiyat</span></div>
+        <div><b th:text="${oyuncu.toplam_puan}"></b><span>sezon puanı</span></div>
+        <div><b th:text="${oyuncu.mac} + ' / ' + ${oyuncu.dakika} + ' dk'"></b><span>maç / dakika</span></div>
+        <div><b th:text="${oyuncu.gol} + ' / ' + ${oyuncu.asist}"></b><span>gol / asist</span></div>
+        <div><b th:text="${oyuncu.sari} + ' / ' + ${oyuncu.kirmizi}"></b><span>sarı / kırmızı</span></div>
+        <div><b th:text="'%' + ${oyuncu.sahiplik_yuzde}"></b><span>sahiplik oranı</span></div>
+    </div>
+
+    <h2>Fiyat geçmişi</h2>
+    <div class="kart">
+        <svg class="grafik" th:if="${grafik.noktalar != ''}"
+             th:attr="viewBox='0 0 ' + ${grafik.genislik} + ' ' + ${grafik.yukseklik}">
+            <polyline th:attr="points=${grafik.noktalar}"></polyline>
+        </svg>
+        <p class="soluk" th:if="${grafik.noktalar != ''}"
+           th:text="${#dates.format(fiyatlar[0].tarih, 'dd.MM.yyyy')} + ' – ' + ${#dates.format(fiyatlar[fiyatlar.size() - 1].tarih, 'dd.MM.yyyy')}
+                    + ' · en düşük ' + ${grafik.min} + ' · en yüksek ' + ${grafik.max}"></p>
+    </div>
+
+    <h2>Haftalık puanlar</h2>
+    <div class="kart">
+        <p class="soluk" th:if="${#lists.isEmpty(puanlar)}">Bu sezon oynamadı.</p>
+        <table class="tablo" th:unless="${#lists.isEmpty(puanlar)}">
+            <thead><tr><th>Hafta</th><th class="sayi">Dakika</th><th class="sayi">Gol</th><th class="sayi">Asist</th>
+                <th class="sayi">Gol yememe</th><th class="sayi">Kurtarış</th><th class="sayi">Sarı</th><th class="sayi">Kırmızı</th>
+                <th class="sayi">Puan</th></tr></thead>
+            <tbody>
+            <tr th:each="p : ${puanlar}">
+                <td th:text="${p.hafta_no}"></td>
+                <td class="sayi" th:text="${p.dakika}"></td>
+                <td class="sayi" th:text="${p.gol}"></td>
+                <td class="sayi" th:text="${p.asist}"></td>
+                <td class="sayi" th:text="${p.gol_yememe}"></td>
+                <td class="sayi" th:text="${p.kurtaris}"></td>
+                <td class="sayi" th:text="${p.sari}"></td>
+                <td class="sayi" th:text="${p.kirmizi}"></td>
+                <td class="sayi"><b th:text="${p.puan}"></b></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

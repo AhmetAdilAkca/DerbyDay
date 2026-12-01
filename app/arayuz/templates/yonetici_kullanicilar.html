@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr">
+<head th:replace="~{parcalar :: head('Kullanıcılar')}"></head>
+<body>
+<nav th:replace="~{parcalar :: menu('kullanicilar')}"></nav>
+<main>
+    <div th:replace="~{parcalar :: mesajlar}"></div>
+    <h1>Kullanıcılar</h1>
+    <form method="get" th:action="@{/yonetici/kullanicilar}" class="kart form-izgara">
+        <label>Kullanıcı adında ara <input name="ara" th:value="${ara}"></label>
+        <button type="submit">Ara</button>
+    </form>
+    <div class="kart">
+        <table class="tablo">
+            <thead><tr><th>Id</th><th>Kullanıcı adı</th><th>E-posta</th><th>Takım</th><th>Kayıt</th><th>Hesap türü</th></tr></thead>
+            <tbody>
+            <tr th:each="k : ${kullanicilar}">
+                <td th:text="${k.kullanici_id}"></td>
+                <td th:text="${k.kullanici_adi}"></td>
+                <td th:text="${k.e_posta}"></td>
+                <td th:text="${k.takim_adi}"></td>
+                <td th:text="${#dates.format(k.kayit_tarihi, 'dd.MM.yyyy')}"></td>
+                <td>
+                    <form method="post" th:action="@{/yonetici/kullanicilar/{id}(id=${k.kullanici_id})}" class="satir-ici">
+                        <select name="hesapTuru" onchange="this.form.submit()">
+                            <option th:each="t : ${#strings.arraySplit('KULLANICI,EDITOR,YONETICI,ANALIST', ',')}"
+                                    th:value="${t}" th:text="${t}" th:selected="${t == k.hesap_turu}"></option>
+                        </select>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+</body>
+</html>

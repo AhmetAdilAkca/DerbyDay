@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr">
+<head th:replace="~{parcalar :: head('Puan Kuralları')}"></head>
+<body>
+<nav th:replace="~{parcalar :: menu('kurallar')}"></nav>
+<main>
+    <div th:replace="~{parcalar :: mesajlar}"></div>
+    <h1>Puan Kuralları</h1>
+    <p class="aciklama">Puan değerleri PuanKurali tablosunda (sezon, mevki, kural) anahtarıyla tutulur. Bir sezonun kuralları yalnızca
+        o sezon başlamadan değiştirilebilir; böylece geçmiş haftalar kendi kurallarıyla hesaplanmış olarak kalır.</p>
+    <div class="kart">
+        <table class="tablo">
+            <thead><tr><th>Sezon</th><th>Kural</th><th class="sayi">KL</th><th class="sayi">DF</th><th class="sayi">OS</th><th class="sayi">FV</th><th></th></tr></thead>
+            <tbody>
+            <tr th:each="k : ${kurallar}">
+                <td th:text="${k.sezon}"></td>
+                <td th:text="${k.kural}"></td>
+                <td class="sayi" th:text="${k.kl}"></td>
+                <td class="sayi" th:text="${k.df}"></td>
+                <td class="sayi" th:text="${k.os}"></td>
+                <td class="sayi" th:text="${k.fv}"></td>
+                <td class="soluk" th:text="${k.basladi} ? 'sezon başladı, kilitli' : ''"></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <form method="post" th:action="@{/yonetici/kurallar}" class="kart form-izgara">
+        <label>Sezon id <input name="sezonId" type="number" value="1" required></label>
+        <label>Mevki <select name="mevki"><option>KL</option><option>DF</option><option>OS</option><option>FV</option></select></label>
+        <label>Kural
+            <select name="kural">
+                <option th:each="k : ${kurallar}" th:if="${k.sezon_id == kurallar[0].sezon_id}" th:text="${k.kural}"></option>
+            </select>
+        </label>
+        <label>Puan <input name="puan" type="number" required></label>
+        <button type="submit">Değiştir</button>
+    </form>
+</main>
+</body>
+</html>

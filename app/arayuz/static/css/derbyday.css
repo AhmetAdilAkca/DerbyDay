@@ -1,0 +1,58 @@
+:root {
+    --yesil: #0f5132; --yesil-acik: #d1e7dd; --kirmizi: #842029; --kirmizi-acik: #f8d7da;
+    --gri: #6c757d; --cizgi: #dee2e6; --zemin: #f6f7f9; --vurgu: #1d4ed8;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 14px;
+       color: #212529; background: var(--zemin); }
+nav.ust { background: #10291d; color: #fff; padding: 0 24px; display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+nav.ust .logo { font-weight: 700; font-size: 18px; margin-right: 20px; padding: 12px 0; color: #fff; text-decoration: none; }
+nav.ust a.menu { color: #cfe3d8; text-decoration: none; padding: 14px 10px; }
+nav.ust a.menu:hover, nav.ust a.menu.aktif { color: #fff; background: rgba(255,255,255,.08); }
+nav.ust .sag { margin-left: auto; color: #cfe3d8; font-size: 13px; }
+nav.ust .sag a { color: #fff; margin-left: 10px; }
+main { max-width: 1180px; margin: 24px auto; padding: 0 20px; }
+h1 { font-size: 22px; margin: 0 0 16px; }
+h2 { font-size: 17px; margin: 24px 0 10px; }
+.kart { background: #fff; border: 1px solid var(--cizgi); border-radius: 8px; padding: 16px 18px; margin-bottom: 16px; }
+.satir { display: flex; gap: 16px; flex-wrap: wrap; }
+.satir > .kart { flex: 1 1 260px; }
+.mesaj { padding: 10px 14px; border-radius: 6px; margin-bottom: 14px; }
+.mesaj.basari { background: var(--yesil-acik); color: var(--yesil); }
+.mesaj.hata { background: var(--kirmizi-acik); color: var(--kirmizi); }
+table.tablo { width: 100%; border-collapse: collapse; background: #fff; }
+table.tablo th, table.tablo td { padding: 6px 8px; border-bottom: 1px solid var(--cizgi); text-align: left; vertical-align: middle; }
+table.tablo th { background: #f1f3f5; font-weight: 600; font-size: 12px; text-transform: uppercase; color: #495057; }
+table.tablo tr.vurgu td { background: #fff8db; font-weight: 600; }
+table.tablo td.sayi, table.tablo th.sayi { text-align: right; font-variant-numeric: tabular-nums; }
+.etiket { display: inline-block; padding: 1px 7px; border-radius: 10px; font-size: 11px; font-weight: 600; background: #e9ecef; }
+.etiket.KL { background: #fff3bf; } .etiket.DF { background: #d0ebff; } .etiket.OS { background: #d3f9d8; } .etiket.FV { background: #ffe3e3; }
+.etiket.ACIK { background: var(--yesil-acik); color: var(--yesil); } .etiket.KILITLI { background: #ffe8cc; }
+.etiket.TAMAMLANDI { background: #e9ecef; color: var(--gri); } .etiket.ERTELENDI { background: var(--kirmizi-acik); }
+.etiket.OYNANDI { background: #e9ecef; }
+.ozet { display: flex; gap: 24px; flex-wrap: wrap; }
+.ozet div { min-width: 110px; }
+.ozet b { display: block; font-size: 22px; }
+.ozet span { color: var(--gri); font-size: 12px; }
+form.satir-ici { display: inline; margin: 0; }
+input, select, button { font: inherit; padding: 6px 8px; border: 1px solid #ced4da; border-radius: 5px; }
+button, .dugme { background: var(--vurgu); color: #fff; border: none; cursor: pointer; padding: 7px 12px; border-radius: 5px;
+                 text-decoration: none; display: inline-block; }
+button.ikincil, .dugme.ikincil { background: #e9ecef; color: #212529; }
+button.tehlike { background: #b02a37; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+.form-izgara { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; align-items: end; }
+.form-izgara label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: #495057; }
+.sekmeler { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+.sekmeler a { padding: 7px 12px; border-radius: 5px; background: #e9ecef; color: #212529; text-decoration: none; }
+.sekmeler a.aktif { background: var(--vurgu); color: #fff; }
+.aciklama { color: var(--gri); font-size: 13px; margin: -6px 0 12px; }
+pre.plan { background: #0b1220; color: #d6e2ff; padding: 12px; border-radius: 6px; overflow: auto; font-size: 12px; }
+.kadro-kur { display: grid; grid-template-columns: 1fr 280px; gap: 16px; align-items: start; }
+.kadro-kur .panel { position: sticky; top: 12px; }
+.kaydirma { max-height: 420px; overflow: auto; border: 1px solid var(--cizgi); border-radius: 6px; }
+.giris { max-width: 820px; margin: 40px auto; }
+.soluk { color: var(--gri); }
+svg.grafik { width: 100%; height: auto; background: #fff; border: 1px solid var(--cizgi); border-radius: 6px; }
+svg.grafik polyline { fill: none; stroke: var(--vurgu); stroke-width: 2; }
+a { color: var(--vurgu); }

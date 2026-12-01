@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr">
+<head th:replace="~{parcalar :: head('İstatistikler')}"></head>
+<body>
+<nav th:replace="~{parcalar :: menu('istatistik')}"></nav>
+<main>
+    <h1>İstatistikler</h1>
+    <div class="sekmeler">
+        <a th:each="s : ${sekmeler}" th:href="@{/istatistik(s=${s.kod()})}" th:text="${s.baslik()}"
+           th:classappend="${s.kod() == sorgu.kod()} ? 'aktif'"></a>
+    </div>
+    <p class="aciklama" th:text="${sorgu.kod()} + ' · ' + ${sorgu.aciklama()}"></p>
+    <div class="kart" th:insert="~{parcalar :: tablo(${sonuc})}"></div>
+</main>
+</body>
+</html>
