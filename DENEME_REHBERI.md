@@ -39,9 +39,12 @@ reddedilmesi ve verinin değişmemesi (ROLLBACK) beklenir.
 
 ## 3. İlk 11 ve kaptan (transaction 2) – `demo1`
 
-- [ ] Takımım: altta diziliş yazısı (ör. 1-4-3-3 ✓ geçerli).
+- [ ] Takımım: ilk 11 sahada, yedekler altta; sağdaki panelde ve sahanın altında diziliş yazısı (ör. 1-4-3-3 ✓ geçerli).
+  Oyuncuya tıklamak onu ilk 11 ile yedekler arasında taşır, pul üzerindeki **K** kaptanı seçer (aynı form "Liste" görünümünde
+  işaret kutularıyla da kullanılabilir).
 - [ ] Farklı bir dizilişle (ör. 1-3-5-2) yeni bir kaptan seçip kaydedin → "İlk 11 ve kaptan kaydedildi."
-- [ ] ❌ Bir saha oyuncusunun işaretini kaldırıp yerine ikinci kaleciyi seçin (11 oyuncu, 2 kaleci) → "Geçersiz diziliş 2-… (kural 5)."
+- [ ] ❌ Bir saha oyuncusunu yedeğe alıp yerine ikinci kaleciyi ilk 11'e alın (11 oyuncu, 2 kaleci); panel uyarır ama
+  **Kaydet** açık kalır → "Geçersiz diziliş 2-… (kural 5)."
 - [ ] ❌ Yedekteki bir oyuncuyu kaptan yapın → "Kaptan ilk 11'den seçilmeli (kural 6)."
 
 ## 4. Transfer (transaction 3)
@@ -107,7 +110,7 @@ Bu sırayla yapın:
 ## 8. Raporlar ve indeksler (demoda gösterilecek kısım)
 
 - [ ] `analist` → Raporlar → S1…S8 ve indeks deneyi sorguları U1…U5; her biri sonuç verir, altta "SQL" açılınca sorgu görünür.
-- [ ] S2 → **İndeks etkisi: indeksli / indekssiz** → iki plan yan yana: indekssizde `Parallel Seq Scan on kadrosecimi`, indekslide `Bitmap Index Scan on ix_kadro_hafta_oyuncu`; tahmini maliyet ve gerçek süre oranı tabloda.
+- [ ] S2 → **İndeks etkisi: indeksli / indekssiz** → iki plan yan yana: indekssizde `Parallel Seq Scan on kadrosecimi`, indekslide `Bitmap Index Scan on ix_kadro_hafta_oyuncu`; tahmini maliyet ve gerçek süre oranları ortadaki koyu kartta.
 - [ ] U1 → **İndeks etkisi** → indeksli planda `Index Scan using ix_thp_hafta_puan`: ilk 10 satır indeksten sıralı okunur; maliyet yüzlerce kat düşer.
 - [ ] `analist` ile `/takim` adresine gidin → 403 "Erişim yok" (menü kapalı). `/%79onetici/haftalar` gibi kodlanmış adresler de 403 döner.
 - [ ] SQL Shell'de gerçek indeks karşılaştırması (uygulama kapalıyken; indeksler bir transaction içinde silinip ROLLBACK ile geri gelir):

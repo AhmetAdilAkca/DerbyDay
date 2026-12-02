@@ -112,7 +112,8 @@ hiçbir ihlal bulunmamıştır. Sekiz analitik sorgu ve beş uygulama sorgusu in
 ölçülmüştür: seçici sorgularda süre 11--387 kat, 4,65 milyon satırlık tabloda gruplama yapan sorguda 4,5 kat
 kısalmıştır; benzer bir karşılaştırma (planlayıcı ayarlarıyla) uygulamanın Raporlar ekranında da canlı gösterilir.
 Birden fazla satırı ya da tabloyu değiştiren dokuz işlem JDBC transaction'ları içinde yürür; 60 uçtan uca testte bu
-işlemlerin ROLLBACK nedenleri denenmiş ve ret durumlarında verinin değişmediği doğrulanmıştır.
+işlemlerin ROLLBACK nedenleri denenmiş ve ret durumlarında verinin değişmediği doğrulanmıştır. Projenin tüm dosyaları:
+\url{https://github.com/AhmetAdilAkca/DerbyDay}.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -360,7 +361,8 @@ Kurulum, numaralı SQL dosyaları ve bir yükleme betiğiyle yapılır: \texttt{
 \texttt{02\_seed\_rules.sql} (sezon ve 44 puan kuralı), \texttt{03\_views.sql}, \texttt{test\_puanlama.sql} (puan hesabı
 testi), \texttt{load.sql} (toplu yükleme), \texttt{04\_roles.sql}, \texttt{05\_indexes.sql},
 \texttt{veri\_dogrulama.sql}; \texttt{06\_queries.sql} (S1--S8) ve \texttt{07\_explain.sql} (indeks karşılaştırması)
-demoda çalıştırılır. Teslim edilen dosyalar ekte listelenmiştir (Ek~\ref{ek:dosyalar}).
+demoda çalıştırılır. Teslim edilen dosyalar ekte listelenmiştir (Ek~\ref{ek:dosyalar}); hepsi GitHub deposundadır:
+\url{https://github.com/AhmetAdilAkca/DerbyDay}.
 
 \subsection{Tabloların ve Kısıtların Oluşturulması}
 Tek tabloya ait kurallar CHECK ve UNIQUE kısıtlarıyla veritabanında, birden fazla satıra ya da tabloya bakan kurallar
@@ -850,7 +852,9 @@ içinde yukarıdaki üç pakete ayrılır: transaction sınırlarını servisler
 
 \subsection{Menüler}
 Menüler ve kullandıkları işlevler aşağıda özetlenmiştir (Tablo~\ref{tab:menuler}). Sağ üst köşede oturumdaki kullanıcının
-hangi veritabanı rolüyle bağlı olduğu gösterilir.
+hangi veritabanı rolüyle bağlı olduğu gösterilir. Takımım ilk 11'i saha dizilişi üzerinde gösterir (aynı seçim liste
+görünümünden de yapılabilir); sayfalardaki açılır ``Veritabanı notu'' bölümleri o ekranın transaction, kilit ve rol
+ayrıntılarını anlatır.
 
 
 \begin{figure*}[!t]
