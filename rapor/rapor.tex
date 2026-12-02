@@ -352,7 +352,7 @@ Eclipse Temurin~21), Spring Boot~3.3, Thymeleaf ve HikariCP bağlantı havuzuyla
 PostgreSQL JDBC sürücüsüyle bağlanır ve ORM kullanmaz \cite{springboot,hikari,jdbc}. Sentetik veri Python~3 ve Faker
 (sürümü sabitlenmiş) ile üretilmiştir \cite{faker}.
 
-Rapordaki tüm ölçümler ekibin demo bilgisayarında, aynı veriyle alınmıştır: Windows~10 Pro (22H2), Intel Core~5 210H
+Rapordaki tüm ölçümler ekip üyelerinden birinin bilgisayarında, aynı veriyle alınmıştır: Windows~10 Pro (22H2), Intel Core~5 210H
 (8 çekirdek, 12 iş parçacığı), 16~GB bellek, NVMe SSD; PostgreSQL~16.16 (64 bit, varsayılan ayarlar:
 \texttt{shared\_buffers} 128~MB, sorgu başına 2 paralel işçi). Yüklenmiş veritabanının boyutu 528~MB'tır.
 
@@ -551,7 +551,7 @@ hesaplanmaz: yüklemeden sonra hafta kapanışı SQL'i her hafta için çalış�
 Veriler CSV dosyalarına yazılır ve \texttt{\textbackslash copy} (psql'in \texttt{COPY \ldots{} FROM STDIN}
 sarmalayıcısı) ile her tablo tek akışta yüklenir; tekli INSERT kullanılmaz, indeksler yüklemeden sonra kurulur.
 Uygulama içinde de çok satırlı yazmalar (kadro, maç kadrosu, olaylar, H2H fikstürü) JDBC toplu (batch) INSERT ile
-yapılır. Demo bilgisayarında üretim yaklaşık 2~dakika, yükleme ve 30 haftanın puan hesabı 2~dakika 20~saniye
+yapılır. Bu bilgisayarda üretim yaklaşık 2~dakika, yükleme ve 30 haftanın puan hesabı 2~dakika 20~saniye
 sürmüştür (yaklaşık 1,5~dakikası 4,65 milyon satırlık KadroSecimi'dir). Satır sayıları aşağıda verilmiştir
 (Tablo~\ref{tab:hacim}); 250.000 satır şartını KadroSecimi, TakimHaftaPuani ve Transfer işlem tabloları aşar.
 
@@ -659,7 +659,7 @@ klasöründedir. Sonuçlarda (Tablo~\ref{tab:explain}) \emph{maliyet}, planlayı
 maliyet; \emph{süre}, gerçek çalışma süresidir.
 
 \begin{table*}[!t]
-\caption{İndeks öncesi ve sonrası sorgu maliyeti ve çalışma süresi (EXPLAIN ANALYZE, demo bilgisayarı)}
+\caption{İndeks öncesi ve sonrası sorgu maliyeti ve çalışma süresi (EXPLAIN ANALYZE)}
 \label{tab:explain}
 \centering\footnotesize
 \begin{tabular}{@{}llrrrrrl@{}}
