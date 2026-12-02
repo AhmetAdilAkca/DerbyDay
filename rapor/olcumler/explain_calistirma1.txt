@@ -1,0 +1,1400 @@
+==================================================================
+  INDEKSSIZ
+==================================================================
+### S1 Ozel lig siralamasi
+                                                                                                       QUERY PLAN                                                                                                       
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=145.25..145.25 rows=1 width=52) (actual time=3.317..3.333 rows=8 loops=1)
+   Sort Key: z.sira
+   Sort Method: quicksort  Memory: 25kB
+   ->  Subquery Scan on z  (cost=137.44..145.24 rows=1 width=52) (actual time=3.219..3.305 rows=8 loops=1)
+         Filter: (z.hafta_no = 30)
+         Rows Removed by Filter: 232
+         ->  WindowAgg  (cost=137.44..142.24 rows=240 width=58) (actual time=3.195..3.284 rows=240 loops=1)
+               ->  Sort  (cost=137.44..138.04 rows=240 width=50) (actual time=3.188..3.207 rows=240 loops=1)
+                     Sort Key: y.takim_id, y.hafta_no
+                     Sort Method: quicksort  Memory: 42kB
+                     ->  Subquery Scan on y  (cost=123.15..127.95 rows=240 width=50) (actual time=3.042..3.141 rows=240 loops=1)
+                           ->  WindowAgg  (cost=123.15..127.95 rows=240 width=50) (actual time=3.041..3.127 rows=240 loops=1)
+                                 ->  Sort  (cost=123.15..123.75 rows=240 width=42) (actual time=3.038..3.056 rows=240 loops=1)
+                                       Sort Key: x.hafta_no, x.kumulatif DESC
+                                       Sort Method: quicksort  Memory: 42kB
+                                       ->  Subquery Scan on x  (cost=108.86..113.66 rows=240 width=42) (actual time=2.894..2.997 rows=240 loops=1)
+                                             ->  WindowAgg  (cost=108.86..113.66 rows=240 width=42) (actual time=2.893..2.985 rows=240 loops=1)
+                                                   ->  Sort  (cost=108.86..109.46 rows=240 width=34) (actual time=2.882..2.901 rows=240 loops=1)
+                                                         Sort Key: ft.takim_id, h.hafta_no
+                                                         Sort Method: quicksort  Memory: 39kB
+                                                         ->  Hash Join  (cost=3.13..99.37 rows=240 width=34) (actual time=0.318..2.806 rows=240 loops=1)
+                                                               Hash Cond: (thp.hafta_id = h.hafta_id)
+                                                               ->  Nested Loop  (cost=1.28..96.81 rows=240 width=36) (actual time=0.276..2.719 rows=240 loops=1)
+                                                                     ->  Nested Loop  (cost=0.86..77.97 rows=8 width=34) (actual time=0.252..0.954 rows=8 loops=1)
+                                                                           ->  Nested Loop  (cost=0.57..74.85 rows=8 width=27) (actual time=0.244..0.837 rows=8 loops=1)
+                                                                                 ->  Index Only Scan using liguyeligi_pkey on liguyeligi lu  (cost=0.29..8.43 rows=8 width=4) (actual time=0.233..0.237 rows=8 loops=1)
+                                                                                       Index Cond: (lig_id = 20)
+                                                                                       Heap Fetches: 0
+                                                                                 ->  Index Scan using fantezitakim_pkey on fantezitakim ft  (cost=0.29..8.30 rows=1 width=23) (actual time=0.073..0.073 rows=1 loops=8)
+                                                                                       Index Cond: (takim_id = lu.takim_id)
+                                                                           ->  Index Scan using kullanici_pkey on kullanici k  (cost=0.29..0.39 rows=1 width=15) (actual time=0.013..0.013 rows=1 loops=8)
+                                                                                 Index Cond: (kullanici_id = ft.kullanici_id)
+                                                                     ->  Index Scan using takimhaftapuani_pkey on takimhaftapuani thp  (cost=0.42..2.06 rows=30 width=10) (actual time=0.019..0.217 rows=30 loops=8)
+                                                                           Index Cond: (takim_id = ft.takim_id)
+                                                               ->  Hash  (cost=1.43..1.43 rows=34 width=6) (actual time=0.017..0.022 rows=34 loops=1)
+                                                                     Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                                                                     ->  Seq Scan on hafta h  (cost=0.00..1.43 rows=34 width=6) (actual time=0.007..0.009 rows=34 loops=1)
+                                                                           Filter: (sezon_id = 1)
+ Planning Time: 2.931 ms
+ Execution Time: 3.461 ms
+
+### S2 En cok secilen oyuncular            [ix_kadro_hafta_oyuncu]
+                                                                                 QUERY PLAN                                                                                  
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=140841.62..140849.18 rows=3024 width=113) (actual time=498.221..503.130 rows=44 loops=1)
+   Sort Key: (count(*)) DESC
+   Sort Method: quicksort  Memory: 28kB
+   ->  HashAggregate  (cost=140409.76..140666.80 rows=3024 width=113) (actual time=498.005..503.101 rows=44 loops=1)
+         Group Key: o.oyuncu_id, k.kisa_ad, (count(DISTINCT ks2.takim_id))
+         Filter: ((count(*))::numeric >= (0.10 * ((count(DISTINCT ks2.takim_id)))::numeric))
+         Batches: 1  Memory Usage: 465kB
+         Rows Removed by Filter: 460
+         ->  Nested Loop  (cost=73056.49..138700.19 rows=136765 width=34) (actual time=437.377..473.814 rows=150000 loops=1)
+               ->  Aggregate  (cost=72037.22..72037.23 rows=1 width=8) (actual time=251.256..251.344 rows=1 loops=1)
+                     ->  Gather Merge  (cost=55766.77..71695.31 rows=136765 width=4) (actual time=230.768..246.698 rows=150000 loops=1)
+                           Workers Planned: 2
+                           Workers Launched: 2
+                           ->  Sort  (cost=54766.75..54909.21 rows=56985 width=4) (actual time=159.836..161.151 rows=50000 loops=3)
+                                 Sort Key: ks2.takim_id
+                                 Sort Method: quicksort  Memory: 1537kB
+                                 Worker 0:  Sort Method: quicksort  Memory: 1537kB
+                                 Worker 1:  Sort Method: quicksort  Memory: 1537kB
+                                 ->  Hash Join  (cost=1.52..50265.42 rows=56985 width=4) (actual time=144.877..157.654 rows=50000 loops=3)
+                                       Hash Cond: (ks2.hafta_id = h2.hafta_id)
+                                       ->  Parallel Seq Scan on kadrosecimi ks2  (cost=0.00..44544.00 rows=1937500 width=8) (actual time=0.106..92.824 rows=1550000 loops=3)
+                                       ->  Hash  (cost=1.51..1.51 rows=1 width=4) (actual time=0.047..0.047 rows=1 loops=3)
+                                             Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                             ->  Seq Scan on hafta h2  (cost=0.00..1.51 rows=1 width=4) (actual time=0.042..0.042 rows=1 loops=3)
+                                                   Filter: ((sezon_id = 1) AND (hafta_no = 30))
+                                                   Rows Removed by Filter: 33
+               ->  Gather  (cost=1019.27..65295.31 rows=136765 width=26) (actual time=186.117..209.221 rows=150000 loops=1)
+                     Workers Planned: 2
+                     Workers Launched: 2
+                     ->  Hash Join  (cost=19.27..50618.81 rows=56985 width=26) (actual time=146.123..175.189 rows=50000 loops=3)
+                           Hash Cond: (o.kulup_id = k.kulup_id)
+                           ->  Hash Join  (cost=17.86..50432.60 rows=56985 width=27) (actual time=145.935..169.442 rows=50000 loops=3)
+                                 Hash Cond: (ks.oyuncu_id = o.oyuncu_id)
+                                 ->  Hash Join  (cost=1.52..50265.42 rows=56985 width=5) (actual time=145.715..162.577 rows=50000 loops=3)
+                                       Hash Cond: (ks.hafta_id = h.hafta_id)
+                                       ->  Parallel Seq Scan on kadrosecimi ks  (cost=0.00..44544.00 rows=1937500 width=9) (actual time=0.076..94.326 rows=1550000 loops=3)
+                                       ->  Hash  (cost=1.51..1.51 rows=1 width=4) (actual time=0.042..0.043 rows=1 loops=3)
+                                             Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                             ->  Seq Scan on hafta h  (cost=0.00..1.51 rows=1 width=4) (actual time=0.037..0.038 rows=1 loops=3)
+                                                   Filter: ((sezon_id = 1) AND (hafta_no = 30))
+                                                   Rows Removed by Filter: 33
+                                 ->  Hash  (cost=10.04..10.04 rows=504 width=26) (actual time=0.199..0.200 rows=504 loops=3)
+                                       Buckets: 1024  Batches: 1  Memory Usage: 38kB
+                                       ->  Seq Scan on oyuncu o  (cost=0.00..10.04 rows=504 width=26) (actual time=0.084..0.140 rows=504 loops=3)
+                           ->  Hash  (cost=1.18..1.18 rows=18 width=7) (actual time=0.067..0.068 rows=18 loops=3)
+                                 Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                 ->  Seq Scan on kulup k  (cost=0.00..1.18 rows=18 width=7) (actual time=0.056..0.058 rows=18 loops=3)
+ Planning Time: 1.560 ms
+ Execution Time: 503.573 ms
+
+### S3 Form tablosu
+                                                                                                QUERY PLAN                                                                                                 
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=976.46..976.46 rows=1 width=91) (actual time=54.435..54.457 rows=20 loops=1)
+   InitPlan 1 (returns $1)
+     ->  Aggregate  (cost=1.51..1.52 rows=1 width=2) (actual time=0.057..0.057 rows=1 loops=1)
+           ->  Seq Scan on hafta  (cost=0.00..1.51 rows=1 width=2) (actual time=0.046..0.051 rows=30 loops=1)
+                 Filter: (((durum)::text = 'TAMAMLANDI'::text) AND (sezon_id = 1))
+                 Rows Removed by Filter: 4
+   ->  Sort  (cost=974.94..974.94 rows=1 width=91) (actual time=54.431..54.450 rows=20 loops=1)
+         Sort Key: f.form DESC
+         Sort Method: top-N heapsort  Memory: 27kB
+         ->  Nested Loop  (cost=940.80..974.93 rows=1 width=91) (actual time=35.158..54.290 rows=504 loops=1)
+               Join Filter: (k.kulup_id = o.kulup_id)
+               Rows Removed by Join Filter: 4284
+               ->  Nested Loop  (cost=940.80..973.52 rows=1 width=60) (actual time=35.150..52.935 rows=504 loops=1)
+                     Join Filter: (o.oyuncu_id = f.oyuncu_id)
+                     Rows Removed by Join Filter: 126756
+                     ->  Subquery Scan on f  (cost=940.80..957.18 rows=1 width=36) (actual time=35.136..43.294 rows=504 loops=1)
+                           Filter: (f.hafta_no = $1)
+                           Rows Removed by Filter: 14616
+                           ->  WindowAgg  (cost=940.80..950.88 rows=504 width=38) (actual time=35.049..42.777 rows=15120 loops=1)
+                                 ->  Sort  (cost=940.80..942.06 rows=504 width=10) (actual time=35.019..36.409 rows=15120 loops=1)
+                                       Sort Key: oy.oyuncu_id, h.hafta_no
+                                       Sort Method: quicksort  Memory: 916kB
+                                       ->  Hash Right Join  (cost=864.70..918.18 rows=504 width=10) (actual time=24.239..31.143 rows=15120 loops=1)
+                                             Hash Cond: ((mk.oyuncu_id = oy.oyuncu_id) AND (m.hafta_id = h.hafta_id))
+                                             ->  HashAggregate  (cost=840.55..865.19 rows=1643 width=96) (actual time=21.061..24.722 rows=7504 loops=1)
+                                                   Group Key: mk.oyuncu_id, m.hafta_id, h_1.sezon_id
+                                                   Batches: 1  Memory Usage: 3217kB
+                                                   ->  Hash Left Join  (cost=468.98..717.32 rows=1643 width=116) (actual time=7.021..15.875 rows=7504 loops=1)
+                                                         Hash Cond: ((mk.mac_id = a.mac_id) AND (mk.oyuncu_id = a.oyuncu_id))
+                                                         ->  Hash Left Join  (cost=445.62..685.34 rows=1643 width=112) (actual time=6.607..14.172 rows=7504 loops=1)
+                                                               Hash Cond: ((mk.mac_id = e.mac_id) AND (mk.oyuncu_id = e.oyuncu_id))
+                                                               ->  Hash Join  (cost=32.50..263.60 rows=1643 width=48) (actual time=0.423..5.798 rows=7504 loops=1)
+                                                                     Hash Cond: ((h_1.sezon_id = r.sezon_id) AND (oy_1.mevki = r.mevki))
+                                                                     ->  Hash Join  (cost=28.28..219.84 rows=6571 width=29) (actual time=0.287..4.080 rows=7504 loops=1)
+                                                                           Hash Cond: (mk.oyuncu_id = oy_1.oyuncu_id)
+                                                                           ->  Hash Join  (cost=11.94..186.11 rows=6571 width=26) (actual time=0.171..3.018 rows=7504 loops=1)
+                                                                                 Hash Cond: (m.hafta_id = h_1.hafta_id)
+                                                                                 ->  Hash Join  (cost=10.18..164.95 rows=6571 width=22) (actual time=0.139..2.142 rows=7504 loops=1)
+                                                                                       Hash Cond: (mk.mac_id = m.mac_id)
+                                                                                       ->  Seq Scan on mackadrosu mk  (cost=0.00..134.80 rows=7503 width=14) (actual time=0.026..1.007 rows=7504 loops=1)
+                                                                                             Filter: (dakika > 0)
+                                                                                       ->  Hash  (cost=6.83..6.83 rows=268 width=12) (actual time=0.104..0.104 rows=268 loops=1)
+                                                                                             Buckets: 1024  Batches: 1  Memory Usage: 20kB
+                                                                                             ->  Seq Scan on mac m  (cost=0.00..6.83 rows=268 width=12) (actual time=0.010..0.071 rows=268 loops=1)
+                                                                                                   Filter: ((durum)::text = 'OYNANDI'::text)
+                                                                                                   Rows Removed by Filter: 38
+                                                                                 ->  Hash  (cost=1.34..1.34 rows=34 width=8) (actual time=0.021..0.022 rows=34 loops=1)
+                                                                                       Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                                                                                       ->  Seq Scan on hafta h_1  (cost=0.00..1.34 rows=34 width=8) (actual time=0.010..0.013 rows=34 loops=1)
+                                                                           ->  Hash  (cost=10.04..10.04 rows=504 width=7) (actual time=0.104..0.105 rows=504 loops=1)
+                                                                                 Buckets: 1024  Batches: 1  Memory Usage: 28kB
+                                                                                 ->  Seq Scan on oyuncu oy_1  (cost=0.00..10.04 rows=504 width=7) (actual time=0.009..0.055 rows=504 loops=1)
+                                                                     ->  Hash  (cost=4.16..4.16 rows=4 width=29) (actual time=0.111..0.113 rows=4 loops=1)
+                                                                           Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                                                           ->  Subquery Scan on r  (cost=4.08..4.16 rows=4 width=29) (actual time=0.100..0.103 rows=4 loops=1)
+                                                                                 ->  HashAggregate  (cost=4.08..4.12 rows=4 width=29) (actual time=0.099..0.101 rows=4 loops=1)
+                                                                                       Group Key: puankurali.sezon_id, puankurali.mevki
+                                                                                       Batches: 1  Memory Usage: 24kB
+                                                                                       ->  Seq Scan on puankurali  (cost=0.00..1.44 rows=44 width=20) (actual time=0.058..0.060 rows=44 loops=1)
+                                                               ->  Hash  (cost=405.96..405.96 rows=477 width=72) (actual time=6.169..6.174 rows=3292 loops=1)
+                                                                     Buckets: 4096 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 367kB
+                                                                     ->  Subquery Scan on e  (cost=396.42..405.96 rows=477 width=72) (actual time=4.574..5.502 rows=3292 loops=1)
+                                                                           ->  HashAggregate  (cost=396.42..401.19 rows=477 width=72) (actual time=4.572..5.282 rows=3292 loops=1)
+                                                                                 Group Key: o_1.mac_id, o_1.oyuncu_id
+                                                                                 Batches: 1  Memory Usage: 881kB
+                                                                                 ->  Hash Left Join  (cost=54.22..181.95 rows=4766 width=29) (actual time=0.510..2.533 rows=4766 loops=1)
+                                                                                       Hash Cond: ((o_1.mac_id = k_1.mac_id) AND (o_1.sira_no = k_1.sira_no))
+                                                                                       ->  Hash Left Join  (cost=22.02..124.72 rows=4766 width=25) (actual time=0.214..1.565 rows=4766 loops=1)
+                                                                                             Hash Cond: ((o_1.mac_id = g.mac_id) AND (o_1.sira_no = g.sira_no))
+                                                                                             ->  Seq Scan on olay o_1  (cost=0.00..77.66 rows=4766 width=18) (actual time=0.022..0.557 rows=4766 loops=1)
+                                                                                             ->  Hash  (cost=11.81..11.81 rows=681 width=13) (actual time=0.179..0.180 rows=681 loops=1)
+                                                                                                   Buckets: 1024  Batches: 1  Memory Usage: 39kB
+                                                                                                   ->  Seq Scan on gol g  (cost=0.00..11.81 rows=681 width=13) (actual time=0.009..0.097 rows=681 loops=1)
+                                                                                       ->  Hash  (cost=16.48..16.48 rows=1048 width=12) (actual time=0.284..0.284 rows=1048 loops=1)
+                                                                                             Buckets: 2048  Batches: 1  Memory Usage: 64kB
+                                                                                             ->  Seq Scan on kart k_1  (cost=0.00..16.48 rows=1048 width=12) (actual time=0.008..0.149 rows=1048 loops=1)
+                                                         ->  Hash  (cost=19.85..19.85 rows=234 width=16) (actual time=0.302..0.303 rows=435 loops=1)
+                                                               Buckets: 1024  Batches: 1  Memory Usage: 29kB
+                                                               ->  Subquery Scan on a  (cost=15.17..19.85 rows=234 width=16) (actual time=0.182..0.249 rows=435 loops=1)
+                                                                     ->  HashAggregate  (cost=15.17..17.51 rows=234 width=16) (actual time=0.181..0.222 rows=435 loops=1)
+                                                                           Group Key: gol.mac_id, gol.asist_oyuncu_id
+                                                                           Batches: 1  Memory Usage: 61kB
+                                                                           ->  Seq Scan on gol  (cost=0.00..11.81 rows=448 width=8) (actual time=0.029..0.090 rows=448 loops=1)
+                                                                                 Filter: (asist_oyuncu_id IS NOT NULL)
+                                                                                 Rows Removed by Filter: 233
+                                             ->  Hash  (cost=16.59..16.59 rows=504 width=10) (actual time=3.167..3.169 rows=15120 loops=1)
+                                                   Buckets: 16384 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 778kB
+                                                   ->  Nested Loop  (cost=0.00..16.59 rows=504 width=10) (actual time=0.029..1.685 rows=15120 loops=1)
+                                                         ->  Seq Scan on hafta h  (cost=0.00..1.51 rows=1 width=6) (actual time=0.021..0.033 rows=30 loops=1)
+                                                               Filter: ((sezon_id = 1) AND ((durum)::text = 'TAMAMLANDI'::text))
+                                                               Rows Removed by Filter: 4
+                                                         ->  Seq Scan on oyuncu oy  (cost=0.00..10.04 rows=504 width=4) (actual time=0.002..0.023 rows=504 loops=30)
+                     ->  Seq Scan on oyuncu o  (cost=0.00..10.04 rows=504 width=32) (actual time=0.001..0.009 rows=252 loops=504)
+               ->  Seq Scan on kulup k  (cost=0.00..1.18 rows=18 width=7) (actual time=0.000..0.001 rows=10 loops=504)
+ Planning Time: 4.873 ms
+ Execution Time: 55.471 ms
+
+### S4 Fiyat/performans                    [ix_mackadrosu_oyuncu]
+                                                                                         QUERY PLAN                                                                                         
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=109614.70..110601.75 rows=20 width=306) (actual time=35.839..36.277 rows=20 loops=1)
+   CTE oyuncu_ozet
+     ->  HashAggregate  (cost=1348.93..1447.51 rows=2191 width=79) (actual time=28.712..28.841 rows=264 loops=1)
+           Group Key: o.oyuncu_id, k.kisa_ad
+           Filter: (count(*) FILTER (WHERE (mk.dakika >= 60)) >= 5)
+           Batches: 1  Memory Usage: 273kB
+           Rows Removed by Filter: 202
+           ->  Hash Join  (cost=1122.31..1266.78 rows=6572 width=37) (actual time=20.978..27.401 rows=7504 loops=1)
+                 Hash Cond: (m.hafta_id = h.hafta_id)
+                 ->  Hash Join  (cost=1120.46..1245.53 rows=6572 width=41) (actual time=20.949..26.590 rows=7504 loops=1)
+                       Hash Cond: (o.kulup_id = k.kulup_id)
+                       ->  Hash Right Join  (cost=1119.06..1222.81 rows=6572 width=42) (actual time=20.934..25.822 rows=7504 loops=1)
+                             Hash Cond: ((mk_1.oyuncu_id = o.oyuncu_id) AND (m_1.hafta_id = m.hafta_id))
+                             ->  HashAggregate  (cost=840.55..865.19 rows=1643 width=96) (actual time=17.534..20.488 rows=7504 loops=1)
+                                   Group Key: mk_1.oyuncu_id, m_1.hafta_id, h_1.sezon_id
+                                   Batches: 1  Memory Usage: 3217kB
+                                   ->  Hash Left Join  (cost=468.98..717.32 rows=1643 width=116) (actual time=4.349..12.660 rows=7504 loops=1)
+                                         Hash Cond: ((mk_1.mac_id = a.mac_id) AND (mk_1.oyuncu_id = a.oyuncu_id))
+                                         ->  Hash Left Join  (cost=445.62..685.34 rows=1643 width=112) (actual time=4.153..10.995 rows=7504 loops=1)
+                                               Hash Cond: ((mk_1.mac_id = e.mac_id) AND (mk_1.oyuncu_id = e.oyuncu_id))
+                                               ->  Hash Join  (cost=32.50..263.60 rows=1643 width=48) (actual time=0.232..5.216 rows=7504 loops=1)
+                                                     Hash Cond: ((h_1.sezon_id = r.sezon_id) AND (oy.mevki = r.mevki))
+                                                     ->  Hash Join  (cost=28.28..219.84 rows=6571 width=29) (actual time=0.151..3.397 rows=7504 loops=1)
+                                                           Hash Cond: (mk_1.oyuncu_id = oy.oyuncu_id)
+                                                           ->  Hash Join  (cost=11.94..186.11 rows=6571 width=26) (actual time=0.078..2.378 rows=7504 loops=1)
+                                                                 Hash Cond: (m_1.hafta_id = h_1.hafta_id)
+                                                                 ->  Hash Join  (cost=10.18..164.95 rows=6571 width=22) (actual time=0.062..1.550 rows=7504 loops=1)
+                                                                       Hash Cond: (mk_1.mac_id = m_1.mac_id)
+                                                                       ->  Seq Scan on mackadrosu mk_1  (cost=0.00..134.80 rows=7503 width=14) (actual time=0.005..0.595 rows=7504 loops=1)
+                                                                             Filter: (dakika > 0)
+                                                                       ->  Hash  (cost=6.83..6.83 rows=268 width=12) (actual time=0.051..0.052 rows=268 loops=1)
+                                                                             Buckets: 1024  Batches: 1  Memory Usage: 20kB
+                                                                             ->  Seq Scan on mac m_1  (cost=0.00..6.83 rows=268 width=12) (actual time=0.005..0.033 rows=268 loops=1)
+                                                                                   Filter: ((durum)::text = 'OYNANDI'::text)
+                                                                                   Rows Removed by Filter: 38
+                                                                 ->  Hash  (cost=1.34..1.34 rows=34 width=8) (actual time=0.013..0.013 rows=34 loops=1)
+                                                                       Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                                                                       ->  Seq Scan on hafta h_1  (cost=0.00..1.34 rows=34 width=8) (actual time=0.006..0.008 rows=34 loops=1)
+                                                           ->  Hash  (cost=10.04..10.04 rows=504 width=7) (actual time=0.067..0.068 rows=504 loops=1)
+                                                                 Buckets: 1024  Batches: 1  Memory Usage: 28kB
+                                                                 ->  Seq Scan on oyuncu oy  (cost=0.00..10.04 rows=504 width=7) (actual time=0.005..0.035 rows=504 loops=1)
+                                                     ->  Hash  (cost=4.16..4.16 rows=4 width=29) (actual time=0.041..0.055 rows=4 loops=1)
+                                                           Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                                           ->  Subquery Scan on r  (cost=4.08..4.16 rows=4 width=29) (actual time=0.035..0.049 rows=4 loops=1)
+                                                                 ->  HashAggregate  (cost=4.08..4.12 rows=4 width=29) (actual time=0.034..0.035 rows=4 loops=1)
+                                                                       Group Key: puankurali.sezon_id, puankurali.mevki
+                                                                       Batches: 1  Memory Usage: 24kB
+                                                                       ->  Seq Scan on puankurali  (cost=0.00..1.44 rows=44 width=20) (actual time=0.008..0.009 rows=44 loops=1)
+                                               ->  Hash  (cost=405.96..405.96 rows=477 width=72) (actual time=3.915..3.918 rows=3292 loops=1)
+                                                     Buckets: 4096 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 367kB
+                                                     ->  Subquery Scan on e  (cost=396.42..405.96 rows=477 width=72) (actual time=2.912..3.498 rows=3292 loops=1)
+                                                           ->  HashAggregate  (cost=396.42..401.19 rows=477 width=72) (actual time=2.911..3.326 rows=3292 loops=1)
+                                                                 Group Key: o_1.mac_id, o_1.oyuncu_id
+                                                                 Batches: 1  Memory Usage: 881kB
+                                                                 ->  Hash Left Join  (cost=54.22..181.95 rows=4766 width=29) (actual time=0.327..1.517 rows=4766 loops=1)
+                                                                       Hash Cond: ((o_1.mac_id = k_1.mac_id) AND (o_1.sira_no = k_1.sira_no))
+                                                                       ->  Hash Left Join  (cost=22.02..124.72 rows=4766 width=25) (actual time=0.115..0.843 rows=4766 loops=1)
+                                                                             Hash Cond: ((o_1.mac_id = g.mac_id) AND (o_1.sira_no = g.sira_no))
+                                                                             ->  Seq Scan on olay o_1  (cost=0.00..77.66 rows=4766 width=18) (actual time=0.005..0.178 rows=4766 loops=1)
+                                                                             ->  Hash  (cost=11.81..11.81 rows=681 width=13) (actual time=0.103..0.103 rows=681 loops=1)
+                                                                                   Buckets: 1024  Batches: 1  Memory Usage: 39kB
+                                                                                   ->  Seq Scan on gol g  (cost=0.00..11.81 rows=681 width=13) (actual time=0.005..0.047 rows=681 loops=1)
+                                                                       ->  Hash  (cost=16.48..16.48 rows=1048 width=12) (actual time=0.205..0.205 rows=1048 loops=1)
+                                                                             Buckets: 2048  Batches: 1  Memory Usage: 64kB
+                                                                             ->  Seq Scan on kart k_1  (cost=0.00..16.48 rows=1048 width=12) (actual time=0.005..0.099 rows=1048 loops=1)
+                                         ->  Hash  (cost=19.85..19.85 rows=234 width=16) (actual time=0.186..0.187 rows=435 loops=1)
+                                               Buckets: 1024  Batches: 1  Memory Usage: 29kB
+                                               ->  Subquery Scan on a  (cost=15.17..19.85 rows=234 width=16) (actual time=0.108..0.152 rows=435 loops=1)
+                                                     ->  HashAggregate  (cost=15.17..17.51 rows=234 width=16) (actual time=0.108..0.135 rows=435 loops=1)
+                                                           Group Key: gol.mac_id, gol.asist_oyuncu_id
+                                                           Batches: 1  Memory Usage: 61kB
+                                                           ->  Seq Scan on gol  (cost=0.00..11.81 rows=448 width=8) (actual time=0.018..0.057 rows=448 loops=1)
+                                                                 Filter: (asist_oyuncu_id IS NOT NULL)
+                                                                 Rows Removed by Filter: 233
+                             ->  Hash  (cost=179.93..179.93 rows=6572 width=38) (actual time=3.371..3.374 rows=7504 loops=1)
+                                   Buckets: 8192  Batches: 1  Memory Usage: 612kB
+                                   ->  Hash Join  (cost=26.52..179.93 rows=6572 width=38) (actual time=0.161..2.318 rows=7504 loops=1)
+                                         Hash Cond: (mk.oyuncu_id = o.oyuncu_id)
+                                         ->  Hash Join  (cost=10.18..146.19 rows=6572 width=10) (actual time=0.060..1.390 rows=7504 loops=1)
+                                               Hash Cond: (mk.mac_id = m.mac_id)
+                                               ->  Seq Scan on mackadrosu mk  (cost=0.00..116.04 rows=7504 width=10) (actual time=0.005..0.252 rows=7504 loops=1)
+                                               ->  Hash  (cost=6.83..6.83 rows=268 width=8) (actual time=0.050..0.051 rows=268 loops=1)
+                                                     Buckets: 1024  Batches: 1  Memory Usage: 19kB
+                                                     ->  Seq Scan on mac m  (cost=0.00..6.83 rows=268 width=8) (actual time=0.006..0.032 rows=268 loops=1)
+                                                           Filter: ((durum)::text = 'OYNANDI'::text)
+                                                           Rows Removed by Filter: 38
+                                         ->  Hash  (cost=10.04..10.04 rows=504 width=32) (actual time=0.097..0.098 rows=504 loops=1)
+                                               Buckets: 1024  Batches: 1  Memory Usage: 41kB
+                                               ->  Seq Scan on oyuncu o  (cost=0.00..10.04 rows=504 width=32) (actual time=0.006..0.044 rows=504 loops=1)
+                       ->  Hash  (cost=1.18..1.18 rows=18 width=7) (actual time=0.009..0.009 rows=18 loops=1)
+                             Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                             ->  Seq Scan on kulup k  (cost=0.00..1.18 rows=18 width=7) (actual time=0.005..0.007 rows=18 loops=1)
+                 ->  Hash  (cost=1.43..1.43 rows=34 width=4) (actual time=0.024..0.025 rows=34 loops=1)
+                       Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                       ->  Seq Scan on hafta h  (cost=0.00..1.43 rows=34 width=4) (actual time=0.017..0.019 rows=34 loops=1)
+                             Filter: (sezon_id = 1)
+   ->  Result  (cost=108167.19..144194.51 rows=730 width=306) (actual time=35.838..36.247 rows=20 loops=1)
+         ->  Sort  (cost=108167.19..108169.01 rows=730 width=274) (actual time=35.814..35.815 rows=20 loops=1)
+               Sort Key: oz.puan_per_birim DESC
+               Sort Method: top-N heapsort  Memory: 29kB
+               ->  CTE Scan on oyuncu_ozet oz  (cost=0.00..108147.76 rows=730 width=274) (actual time=28.918..35.768 rows=144 loops=1)
+                     Filter: (puan_per_birim > (SubPlan 3))
+                     Rows Removed by Filter: 120
+                     SubPlan 3
+                       ->  Aggregate  (cost=49.33..49.34 rows=1 width=32) (actual time=0.026..0.026 rows=1 loops=264)
+                             ->  CTE Scan on oyuncu_ozet x_1  (cost=0.00..49.30 rows=11 width=32) (actual time=0.000..0.020 rows=82 loops=264)
+                                   Filter: (mevki = oz.mevki)
+                                   Rows Removed by Filter: 182
+         SubPlan 2
+           ->  Aggregate  (cost=49.33..49.34 rows=1 width=32) (actual time=0.021..0.021 rows=1 loops=20)
+                 ->  CTE Scan on oyuncu_ozet x  (cost=0.00..49.30 rows=11 width=32) (actual time=0.000..0.017 rows=40 loops=20)
+                       Filter: (mevki = oz.mevki)
+                       Rows Removed by Filter: 224
+ Planning Time: 2.571 ms
+ Execution Time: 37.381 ms
+
+### S5 Kotu transferler                    [ix_transfer_takim_hafta]
+                                                                                              QUERY PLAN                                                                                              
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=5970.73..5970.74 rows=1 width=91) (actual time=311.533..311.603 rows=8 loops=1)
+   Sort Key: (sum(((sc.puan3 - sg.puan3)))) DESC
+   Sort Method: quicksort  Memory: 28kB
+   CTE sonraki3
+     ->  WindowAgg  (cost=940.80..950.88 rows=504 width=14) (actual time=27.686..32.895 rows=15120 loops=1)
+           ->  Sort  (cost=940.80..942.06 rows=504 width=10) (actual time=27.670..28.336 rows=15120 loops=1)
+                 Sort Key: oy.oyuncu_id, h_1.hafta_no
+                 Sort Method: quicksort  Memory: 916kB
+                 ->  Hash Right Join  (cost=864.70..918.18 rows=504 width=10) (actual time=19.083..24.168 rows=15120 loops=1)
+                       Hash Cond: ((mk.oyuncu_id = oy.oyuncu_id) AND (m.hafta_id = h_1.hafta_id))
+                       ->  HashAggregate  (cost=840.55..865.19 rows=1643 width=96) (actual time=16.564..19.327 rows=7504 loops=1)
+                             Group Key: mk.oyuncu_id, m.hafta_id, h_2.sezon_id
+                             Batches: 1  Memory Usage: 3217kB
+                             ->  Hash Left Join  (cost=468.98..717.32 rows=1643 width=116) (actual time=4.387..11.869 rows=7504 loops=1)
+                                   Hash Cond: ((mk.mac_id = a.mac_id) AND (mk.oyuncu_id = a.oyuncu_id))
+                                   ->  Hash Left Join  (cost=445.62..685.34 rows=1643 width=112) (actual time=4.190..10.513 rows=7504 loops=1)
+                                         Hash Cond: ((mk.mac_id = e.mac_id) AND (mk.oyuncu_id = e.oyuncu_id))
+                                         ->  Hash Join  (cost=32.50..263.60 rows=1643 width=48) (actual time=0.237..4.767 rows=7504 loops=1)
+                                               Hash Cond: ((h_2.sezon_id = r.sezon_id) AND (oy_1.mevki = r.mevki))
+                                               ->  Hash Join  (cost=28.28..219.84 rows=6571 width=29) (actual time=0.190..3.216 rows=7504 loops=1)
+                                                     Hash Cond: (mk.oyuncu_id = oy_1.oyuncu_id)
+                                                     ->  Hash Join  (cost=11.94..186.11 rows=6571 width=26) (actual time=0.081..2.251 rows=7504 loops=1)
+                                                           Hash Cond: (m.hafta_id = h_2.hafta_id)
+                                                           ->  Hash Join  (cost=10.18..164.95 rows=6571 width=22) (actual time=0.066..1.440 rows=7504 loops=1)
+                                                                 Hash Cond: (mk.mac_id = m.mac_id)
+                                                                 ->  Seq Scan on mackadrosu mk  (cost=0.00..134.80 rows=7503 width=14) (actual time=0.005..0.492 rows=7504 loops=1)
+                                                                       Filter: (dakika > 0)
+                                                                 ->  Hash  (cost=6.83..6.83 rows=268 width=12) (actual time=0.057..0.058 rows=268 loops=1)
+                                                                       Buckets: 1024  Batches: 1  Memory Usage: 20kB
+                                                                       ->  Seq Scan on mac m  (cost=0.00..6.83 rows=268 width=12) (actual time=0.006..0.034 rows=268 loops=1)
+                                                                             Filter: ((durum)::text = 'OYNANDI'::text)
+                                                                             Rows Removed by Filter: 38
+                                                           ->  Hash  (cost=1.34..1.34 rows=34 width=8) (actual time=0.012..0.012 rows=34 loops=1)
+                                                                 Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                                                                 ->  Seq Scan on hafta h_2  (cost=0.00..1.34 rows=34 width=8) (actual time=0.005..0.006 rows=34 loops=1)
+                                                     ->  Hash  (cost=10.04..10.04 rows=504 width=7) (actual time=0.064..0.065 rows=504 loops=1)
+                                                           Buckets: 1024  Batches: 1  Memory Usage: 28kB
+                                                           ->  Seq Scan on oyuncu oy_1  (cost=0.00..10.04 rows=504 width=7) (actual time=0.005..0.031 rows=504 loops=1)
+                                               ->  Hash  (cost=4.16..4.16 rows=4 width=29) (actual time=0.039..0.041 rows=4 loops=1)
+                                                     Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                                     ->  Subquery Scan on r  (cost=4.08..4.16 rows=4 width=29) (actual time=0.036..0.038 rows=4 loops=1)
+                                                           ->  HashAggregate  (cost=4.08..4.12 rows=4 width=29) (actual time=0.035..0.037 rows=4 loops=1)
+                                                                 Group Key: puankurali.sezon_id, puankurali.mevki
+                                                                 Batches: 1  Memory Usage: 24kB
+                                                                 ->  Seq Scan on puankurali  (cost=0.00..1.44 rows=44 width=20) (actual time=0.007..0.008 rows=44 loops=1)
+                                         ->  Hash  (cost=405.96..405.96 rows=477 width=72) (actual time=3.946..3.951 rows=3292 loops=1)
+                                               Buckets: 4096 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 367kB
+                                               ->  Subquery Scan on e  (cost=396.42..405.96 rows=477 width=72) (actual time=2.906..3.515 rows=3292 loops=1)
+                                                     ->  HashAggregate  (cost=396.42..401.19 rows=477 width=72) (actual time=2.905..3.342 rows=3292 loops=1)
+                                                           Group Key: o.mac_id, o.oyuncu_id
+                                                           Batches: 1  Memory Usage: 881kB
+                                                           ->  Hash Left Join  (cost=54.22..181.95 rows=4766 width=29) (actual time=0.290..1.503 rows=4766 loops=1)
+                                                                 Hash Cond: ((o.mac_id = k.mac_id) AND (o.sira_no = k.sira_no))
+                                                                 ->  Hash Left Join  (cost=22.02..124.72 rows=4766 width=25) (actual time=0.121..0.856 rows=4766 loops=1)
+                                                                       Hash Cond: ((o.mac_id = g.mac_id) AND (o.sira_no = g.sira_no))
+                                                                       ->  Seq Scan on olay o  (cost=0.00..77.66 rows=4766 width=18) (actual time=0.004..0.169 rows=4766 loops=1)
+                                                                       ->  Hash  (cost=11.81..11.81 rows=681 width=13) (actual time=0.113..0.115 rows=681 loops=1)
+                                                                             Buckets: 1024  Batches: 1  Memory Usage: 39kB
+                                                                             ->  Seq Scan on gol g  (cost=0.00..11.81 rows=681 width=13) (actual time=0.006..0.047 rows=681 loops=1)
+                                                                 ->  Hash  (cost=16.48..16.48 rows=1048 width=12) (actual time=0.150..0.151 rows=1048 loops=1)
+                                                                       Buckets: 2048  Batches: 1  Memory Usage: 64kB
+                                                                       ->  Seq Scan on kart k  (cost=0.00..16.48 rows=1048 width=12) (actual time=0.005..0.067 rows=1048 loops=1)
+                                   ->  Hash  (cost=19.85..19.85 rows=234 width=16) (actual time=0.189..0.191 rows=435 loops=1)
+                                         Buckets: 1024  Batches: 1  Memory Usage: 29kB
+                                         ->  Subquery Scan on a  (cost=15.17..19.85 rows=234 width=16) (actual time=0.104..0.151 rows=435 loops=1)
+                                               ->  HashAggregate  (cost=15.17..17.51 rows=234 width=16) (actual time=0.103..0.131 rows=435 loops=1)
+                                                     Group Key: gol.mac_id, gol.asist_oyuncu_id
+                                                     Batches: 1  Memory Usage: 61kB
+                                                     ->  Seq Scan on gol  (cost=0.00..11.81 rows=448 width=8) (actual time=0.010..0.050 rows=448 loops=1)
+                                                           Filter: (asist_oyuncu_id IS NOT NULL)
+                                                           Rows Removed by Filter: 233
+                       ->  Hash  (cost=16.59..16.59 rows=504 width=10) (actual time=2.514..2.515 rows=15120 loops=1)
+                             Buckets: 16384 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 778kB
+                             ->  Nested Loop  (cost=0.00..16.59 rows=504 width=10) (actual time=0.024..1.351 rows=15120 loops=1)
+                                   ->  Seq Scan on hafta h_1  (cost=0.00..1.51 rows=1 width=6) (actual time=0.017..0.020 rows=30 loops=1)
+                                         Filter: ((sezon_id = 1) AND ((durum)::text = 'TAMAMLANDI'::text))
+                                         Rows Removed by Filter: 4
+                                   ->  Seq Scan on oyuncu oy  (cost=0.00..10.04 rows=504 width=4) (actual time=0.001..0.018 rows=504 loops=30)
+   ->  GroupAggregate  (cost=5019.80..5019.84 rows=1 width=91) (actual time=311.509..311.579 rows=8 loops=1)
+         Group Key: ft.takim_id
+         Filter: (count(*) >= 3)
+         ->  Sort  (cost=5019.80..5019.81 rows=1 width=65) (actual time=311.485..311.540 rows=78 loops=1)
+               Sort Key: ft.takim_id, ((sc.puan3 - sg.puan3)) DESC
+               Sort Method: quicksort  Memory: 32kB
+               ->  Nested Loop  (cost=1023.72..5019.79 rows=1 width=65) (actual time=42.694..311.384 rows=78 loops=1)
+                     ->  Nested Loop  (cost=1023.45..5019.50 rows=1 width=58) (actual time=42.690..311.014 rows=78 loops=1)
+                           Join Filter: ((sc.puan3 > sg.puan3) AND (t.giren_oyuncu_id = sg.oyuncu_id) AND (sc.hafta_no = sg.hafta_no))
+                           Rows Removed by Join Filter: 3144882
+                           ->  Nested Loop  (cost=1023.45..5000.60 rows=1 width=50) (actual time=39.860..51.564 rows=208 loops=1)
+                                 ->  Nested Loop  (cost=1023.18..5000.31 rows=1 width=43) (actual time=39.856..51.039 rows=208 loops=1)
+                                       Join Filter: (lu.takim_id = ft.takim_id)
+                                       ->  Hash Join  (cost=1022.89..5000.00 rows=1 width=32) (actual time=39.849..49.889 rows=208 loops=1)
+                                             Hash Cond: ((t.hafta_id = h.hafta_id) AND (t.cikan_oyuncu_id = sc.oyuncu_id))
+                                             ->  Gather  (cost=1008.53..4982.95 rows=214 width=20) (actual time=1.900..11.603 rows=232 loops=1)
+                                                   Workers Planned: 1
+                                                   Workers Launched: 1
+                                                   ->  Hash Join  (cost=8.53..3961.55 rows=126 width=20) (actual time=0.404..16.958 rows=116 loops=2)
+                                                         Hash Cond: (t.takim_id = lu.takim_id)
+                                                         ->  Parallel Seq Scan on transfer t  (cost=0.00..3540.36 rows=157136 width=16) (actual time=0.054..11.391 rows=133566 loops=2)
+                                                         ->  Hash  (cost=8.43..8.43 rows=8 width=4) (actual time=0.034..0.035 rows=8 loops=2)
+                                                               Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                                               ->  Index Only Scan using liguyeligi_pkey on liguyeligi lu  (cost=0.29..8.43 rows=8 width=4) (actual time=0.029..0.031 rows=8 loops=2)
+                                                                     Index Cond: (lig_id = 20)
+                                                                     Heap Fetches: 0
+                                             ->  Hash  (cost=13.30..13.30 rows=71 width=20) (actual time=37.941..37.943 rows=14112 loops=1)
+                                                   Buckets: 16384 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 873kB
+                                                   ->  Hash Join  (cost=1.86..13.30 rows=71 width=20) (actual time=27.725..36.490 rows=14112 loops=1)
+                                                         Hash Cond: (sc.hafta_no = h.hafta_no)
+                                                         ->  CTE Scan on sonraki3 sc  (cost=0.00..10.08 rows=504 width=14) (actual time=27.688..34.723 rows=15120 loops=1)
+                                                         ->  Hash  (cost=1.51..1.51 rows=28 width=6) (actual time=0.027..0.028 rows=28 loops=1)
+                                                               Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                                                               ->  Seq Scan on hafta h  (cost=0.00..1.51 rows=28 width=6) (actual time=0.022..0.024 rows=28 loops=1)
+                                                                     Filter: ((hafta_no <= 28) AND (sezon_id = 1))
+                                                                     Rows Removed by Filter: 6
+                                       ->  Index Scan using fantezitakim_pkey on fantezitakim ft  (cost=0.29..0.30 rows=1 width=19) (actual time=0.004..0.004 rows=1 loops=208)
+                                             Index Cond: (takim_id = t.takim_id)
+                                 ->  Index Scan using oyuncu_pkey on oyuncu oc  (cost=0.27..0.29 rows=1 width=19) (actual time=0.002..0.002 rows=1 loops=208)
+                                       Index Cond: (oyuncu_id = t.cikan_oyuncu_id)
+                           ->  CTE Scan on sonraki3 sg  (cost=0.00..10.08 rows=504 width=14) (actual time=0.000..0.557 rows=15120 loops=208)
+                     ->  Index Scan using oyuncu_pkey on oyuncu og  (cost=0.27..0.29 rows=1 width=19) (actual time=0.003..0.003 rows=1 loops=78)
+                           Index Cond: (oyuncu_id = t.giren_oyuncu_id)
+ Planning Time: 6.987 ms
+ Execution Time: 312.859 ms
+
+### S6 H2H puan durumu
+                                                                                                      QUERY PLAN                                                                                                      
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=3567.17..3567.77 rows=240 width=75) (actual time=66.558..71.131 rows=8 loops=1)
+   Sort Key: (rank() OVER (?))
+   Sort Method: quicksort  Memory: 25kB
+   ->  WindowAgg  (cost=3552.89..3557.69 rows=240 width=75) (actual time=66.537..71.113 rows=8 loops=1)
+         ->  Sort  (cost=3552.89..3553.49 rows=240 width=67) (actual time=66.530..71.103 rows=8 loops=1)
+               Sort Key: (sum("*SELECT* 1".lig_puani)) DESC, (sum("*SELECT* 1".attigi)) DESC
+               Sort Method: quicksort  Memory: 25kB
+               ->  Finalize GroupAggregate  (cost=3510.66..3543.40 rows=240 width=67) (actual time=66.498..71.097 rows=8 loops=1)
+                     Group Key: ft.takim_id
+                     ->  Gather Merge  (cost=3510.66..3537.50 rows=200 width=67) (actual time=66.477..71.085 rows=8 loops=1)
+                           Workers Planned: 2
+                           Workers Launched: 2
+                           ->  Partial GroupAggregate  (cost=2510.64..2514.39 rows=100 width=67) (actual time=1.259..1.273 rows=3 loops=3)
+                                 Group Key: ft.takim_id
+                                 ->  Sort  (cost=2510.64..2510.89 rows=100 width=25) (actual time=1.255..1.261 rows=80 loops=3)
+                                       Sort Key: ft.takim_id
+                                       Sort Method: quicksort  Memory: 37kB
+                                       Worker 0:  Sort Method: quicksort  Memory: 25kB
+                                       Worker 1:  Sort Method: quicksort  Memory: 25kB
+                                       ->  Nested Loop  (cost=1.42..2507.32 rows=100 width=25) (actual time=0.083..1.222 rows=80 loops=3)
+                                             ->  Parallel Append  (cost=1.14..2290.40 rows=100 width=10) (actual time=0.033..0.903 rows=80 loops=3)
+                                                   ->  Subquery Scan on "*SELECT* 1"  (cost=1.14..2289.90 rows=120 width=10) (actual time=0.069..0.423 rows=120 loops=1)
+                                                         ->  Nested Loop  (cost=1.14..2288.70 rows=120 width=10) (actual time=0.069..0.417 rows=120 loops=1)
+                                                               ->  Nested Loop  (cost=0.71..1317.35 rows=120 width=14) (actual time=0.064..0.250 rows=120 loops=1)
+                                                                     ->  Index Scan using ligmaci_pkey on ligmaci lm  (cost=0.29..217.17 rows=136 width=12) (actual time=0.050..0.060 rows=136 loops=1)
+                                                                           Index Cond: (lig_id = 1270)
+                                                                     ->  Index Scan using takimhaftapuani_pkey on takimhaftapuani pd  (cost=0.42..8.09 rows=1 width=10) (actual time=0.001..0.001 rows=1 loops=136)
+                                                                           Index Cond: ((takim_id = lm.dep_takim_id) AND (hafta_id = lm.hafta_id))
+                                                               ->  Index Scan using takimhaftapuani_pkey on takimhaftapuani pe  (cost=0.42..8.09 rows=1 width=10) (actual time=0.001..0.001 rows=1 loops=120)
+                                                                     Index Cond: ((takim_id = lm.ev_takim_id) AND (hafta_id = lm.hafta_id))
+                                                   ->  Subquery Scan on "*SELECT* 2"  (cost=1.14..2289.90 rows=120 width=10) (actual time=0.094..2.260 rows=120 loops=1)
+                                                         ->  Nested Loop  (cost=1.14..2288.70 rows=120 width=10) (actual time=0.093..2.243 rows=120 loops=1)
+                                                               ->  Nested Loop  (cost=0.71..1317.35 rows=120 width=18) (actual time=0.087..1.263 rows=120 loops=1)
+                                                                     ->  Index Scan using ligmaci_pkey on ligmaci lm_1  (cost=0.29..217.17 rows=136 width=12) (actual time=0.060..0.091 rows=136 loops=1)
+                                                                           Index Cond: (lig_id = 1270)
+                                                                     ->  Index Scan using takimhaftapuani_pkey on takimhaftapuani pd_1  (cost=0.42..8.09 rows=1 width=10) (actual time=0.008..0.008 rows=1 loops=136)
+                                                                           Index Cond: ((takim_id = lm_1.dep_takim_id) AND (hafta_id = lm_1.hafta_id))
+                                                               ->  Index Scan using takimhaftapuani_pkey on takimhaftapuani pe_1  (cost=0.42..8.09 rows=1 width=10) (actual time=0.008..0.008 rows=1 loops=120)
+                                                                     Index Cond: ((takim_id = lm_1.ev_takim_id) AND (hafta_id = lm_1.hafta_id))
+                                             ->  Index Scan using fantezitakim_pkey on fantezitakim ft  (cost=0.29..2.17 rows=1 width=19) (actual time=0.004..0.004 rows=1 loops=240)
+                                                   Index Cond: (takim_id = "*SELECT* 1".takim_id)
+ Planning Time: 0.882 ms
+ Execution Time: 71.285 ms
+
+### S7 90 dk basina gol katkisi            [ix_mackadrosu_oyuncu, ix_olay_oyuncu_tip]
+                                                                                     QUERY PLAN                                                                                     
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Incremental Sort  (cost=329.86..343.86 rows=148 width=85) (actual time=2.385..2.390 rows=15 loops=1)
+   Sort Key: x.mevki, x.sira
+   Presorted Key: x.mevki
+   Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
+   ->  Subquery Scan on x  (cost=329.80..337.20 rows=148 width=85) (actual time=2.339..2.372 rows=15 loops=1)
+         ->  WindowAgg  (cost=329.80..335.72 rows=148 width=121) (actual time=2.338..2.371 rows=15 loops=1)
+               Run Condition: (rank() OVER (?) <= 5)
+               ->  Sort  (cost=329.80..330.17 rows=148 width=89) (actual time=2.332..2.340 rows=205 loops=1)
+                     Sort Key: o.mevki, (((count("*SELECT* 1".tur))::numeric / (d.dakika)::numeric)) DESC
+                     Sort Method: quicksort  Memory: 44kB
+                     ->  HashAggregate  (cost=321.88..324.47 rows=148 width=89) (actual time=2.132..2.180 rows=205 loops=1)
+                           Group Key: o.oyuncu_id, k.kisa_ad, d.dakika
+                           Batches: 1  Memory Usage: 64kB
+                           ->  Hash Right Join  (cost=202.31..318.92 rows=148 width=65) (actual time=1.356..1.931 rows=973 loops=1)
+                                 Hash Cond: ("*SELECT* 1".oyuncu_id = o.oyuncu_id)
+                                 ->  Append  (cost=23.37..136.46 rows=542 width=36) (actual time=0.116..0.562 rows=1105 loops=1)
+                                       ->  Subquery Scan on "*SELECT* 1"  (cost=23.37..117.46 rows=94 width=36) (actual time=0.116..0.458 rows=657 loops=1)
+                                             ->  Hash Join  (cost=23.37..116.52 rows=94 width=36) (actual time=0.115..0.430 rows=657 loops=1)
+                                                   Hash Cond: ((ol.mac_id = g.mac_id) AND (ol.sira_no = g.sira_no))
+                                                   ->  Seq Scan on olay ol  (cost=0.00..89.58 rows=681 width=10) (actual time=0.006..0.243 rows=681 loops=1)
+                                                         Filter: ((olay_tipi)::text = 'GOL'::text)
+                                                         Rows Removed by Filter: 4085
+                                                   ->  Hash  (cost=13.51..13.51 rows=657 width=6) (actual time=0.102..0.102 rows=657 loops=1)
+                                                         Buckets: 1024  Batches: 1  Memory Usage: 33kB
+                                                         ->  Seq Scan on gol g  (cost=0.00..13.51 rows=657 width=6) (actual time=0.005..0.068 rows=657 loops=1)
+                                                               Filter: ((gol_tipi)::text <> 'KENDI_KALESINE'::text)
+                                                               Rows Removed by Filter: 24
+                                       ->  Subquery Scan on "*SELECT* 2"  (cost=0.00..16.29 rows=448 width=36) (actual time=0.005..0.064 rows=448 loops=1)
+                                             ->  Seq Scan on gol g_1  (cost=0.00..11.81 rows=448 width=36) (actual time=0.004..0.048 rows=448 loops=1)
+                                                   Filter: (asist_oyuncu_id IS NOT NULL)
+                                                   Rows Removed by Filter: 233
+                                 ->  Hash  (cost=177.22..177.22 rows=138 width=33) (actual time=1.236..1.238 rows=205 loops=1)
+                                       Buckets: 1024  Batches: 1  Memory Usage: 23kB
+                                       ->  Hash Join  (cost=164.28..177.22 rows=138 width=33) (actual time=1.105..1.207 rows=205 loops=1)
+                                             Hash Cond: (o.kulup_id = k.kulup_id)
+                                             ->  Hash Join  (cost=162.87..175.36 rows=138 width=34) (actual time=1.092..1.174 rows=205 loops=1)
+                                                   Hash Cond: (o.oyuncu_id = d.oyuncu_id)
+                                                   ->  Seq Scan on oyuncu o  (cost=0.00..11.30 rows=450 width=26) (actual time=0.005..0.055 rows=450 loops=1)
+                                                         Filter: (mevki <> 'KL'::bpchar)
+                                                         Rows Removed by Filter: 54
+                                                   ->  Hash  (cost=160.94..160.94 rows=155 width=12) (actual time=1.084..1.085 rows=223 loops=1)
+                                                         Buckets: 1024  Batches: 1  Memory Usage: 18kB
+                                                         ->  Subquery Scan on d  (cost=153.56..160.94 rows=155 width=12) (actual time=1.030..1.068 rows=223 loops=1)
+                                                               ->  HashAggregate  (cost=153.56..159.38 rows=155 width=12) (actual time=1.030..1.059 rows=223 loops=1)
+                                                                     Group Key: mackadrosu.oyuncu_id
+                                                                     Filter: (sum(mackadrosu.dakika) >= 900)
+                                                                     Batches: 1  Memory Usage: 73kB
+                                                                     Rows Removed by Filter: 243
+                                                                     ->  Seq Scan on mackadrosu  (cost=0.00..116.04 rows=7504 width=6) (actual time=0.005..0.259 rows=7504 loops=1)
+                                             ->  Hash  (cost=1.18..1.18 rows=18 width=7) (actual time=0.011..0.011 rows=18 loops=1)
+                                                   Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                                   ->  Seq Scan on kulup k  (cost=0.00..1.18 rows=18 width=7) (actual time=0.005..0.006 rows=18 loops=1)
+ Planning Time: 0.420 ms
+ Execution Time: 2.508 ms
+
+### S8 Fiyati yukselenler                  [ix_transfer_tarih]
+                                                                                QUERY PLAN                                                                                 
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Incremental Sort  (cost=36485.32..41026.44 rows=29681 width=81) (actual time=118.819..118.826 rows=14 loops=1)
+   Sort Key: x.mevki, x.sira
+   Presorted Key: x.mevki
+   Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
+   ->  Subquery Scan on x  (cost=36464.39..39580.93 rows=29681 width=81) (actual time=118.614..118.811 rows=14 loops=1)
+         Filter: (x.artis > '0'::numeric)
+         Rows Removed by Filter: 212
+         ->  WindowAgg  (cost=36464.39..38467.88 rows=89044 width=85) (actual time=118.612..118.790 rows=226 loops=1)
+               Run Condition: (rank() OVER (?) <= 5)
+               InitPlan 1 (returns $0)
+                 ->  Aggregate  (cost=1956.20..1956.21 rows=1 width=4) (actual time=7.093..7.094 rows=1 loops=1)
+                       ->  Seq Scan on oyuncufiyatgecmisi  (cost=0.00..1686.56 rows=107856 width=4) (actual time=0.002..3.427 rows=107856 loops=1)
+               InitPlan 2 (returns $1)
+                 ->  Aggregate  (cost=1956.20..1956.21 rows=1 width=4) (actual time=11.730..11.731 rows=1 loops=1)
+                       ->  Seq Scan on oyuncufiyatgecmisi oyuncufiyatgecmisi_1  (cost=0.00..1686.56 rows=107856 width=4) (actual time=0.024..8.013 rows=107856 loops=1)
+               ->  Sort  (cost=32551.97..32774.58 rows=89044 width=77) (actual time=118.600..118.623 rows=504 loops=1)
+                     Sort Key: o.mevki, ((o.guncel_fiyat - eski.fiyat)) DESC
+                     Sort Method: quicksort  Memory: 64kB
+                     ->  GroupAggregate  (cost=19046.96..21273.06 rows=89044 width=77) (actual time=106.410..118.282 rows=504 loops=1)
+                           Group Key: o.oyuncu_id, k.kisa_ad, eski.fiyat
+                           ->  Sort  (cost=19046.96..19269.57 rows=89044 width=41) (actual time=106.400..111.129 rows=36942 loops=1)
+                                 Sort Key: o.oyuncu_id, k.kisa_ad, eski.fiyat, t.takim_id
+                                 Sort Method: quicksort  Memory: 3653kB
+                                 ->  Hash Join  (cost=2249.89..8986.05 rows=89044 width=41) (actual time=36.933..53.948 rows=36942 loops=1)
+                                       Hash Cond: (o.oyuncu_id = eski.oyuncu_id)
+                                       ->  Hash Join  (cost=17.75..6518.20 rows=89044 width=35) (actual time=25.239..37.902 rows=36942 loops=1)
+                                             Hash Cond: (o.kulup_id = k.kulup_id)
+                                             ->  Hash Right Join  (cost=16.34..6228.01 rows=89044 width=36) (actual time=25.220..33.934 rows=36942 loops=1)
+                                                   Hash Cond: (t.giren_oyuncu_id = o.oyuncu_id)
+                                                   ->  Seq Scan on transfer t  (cost=0.00..5975.97 rows=89044 width=8) (actual time=25.090..28.695 rows=36936 loops=1)
+                                                         Filter: (tarih > ($1 - 28))
+                                                         Rows Removed by Filter: 230195
+                                                   ->  Hash  (cost=10.04..10.04 rows=504 width=32) (actual time=0.124..0.125 rows=504 loops=1)
+                                                         Buckets: 1024  Batches: 1  Memory Usage: 41kB
+                                                         ->  Seq Scan on oyuncu o  (cost=0.00..10.04 rows=504 width=32) (actual time=0.004..0.067 rows=504 loops=1)
+                                             ->  Hash  (cost=1.18..1.18 rows=18 width=7) (actual time=0.016..0.017 rows=18 loops=1)
+                                                   Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                                   ->  Seq Scan on kulup k  (cost=0.00..1.18 rows=18 width=7) (actual time=0.007..0.008 rows=18 loops=1)
+                                       ->  Hash  (cost=2225.84..2225.84 rows=504 width=10) (actual time=11.678..11.679 rows=504 loops=1)
+                                             Buckets: 1024  Batches: 1  Memory Usage: 30kB
+                                             ->  Seq Scan on oyuncufiyatgecmisi eski  (cost=0.00..2225.84 rows=504 width=10) (actual time=10.986..11.621 rows=504 loops=1)
+                                                   Filter: (tarih = ($0 - 28))
+                                                   Rows Removed by Filter: 107352
+ Planning Time: 0.875 ms
+ Execution Time: 119.801 ms
+
+### U1 Haftanin en iyi 10 takimi           [ix_thp_hafta_puan]
+                                                                       QUERY PLAN                                                                       
+--------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=5197.97..5201.58 rows=10 width=17) (actual time=48.739..53.101 rows=10 loops=1)
+   InitPlan 1 (returns $0)
+     ->  Seq Scan on hafta  (cost=0.00..1.51 rows=1 width=4) (actual time=0.009..0.010 rows=1 loops=1)
+           Filter: ((sezon_id = 1) AND (hafta_no = 30))
+           Rows Removed by Filter: 33
+   ->  Nested Loop  (cost=5196.46..8801.02 rows=10000 width=17) (actual time=48.738..53.098 rows=10 loops=1)
+         ->  Gather Merge  (cost=5196.17..6335.87 rows=10000 width=6) (actual time=48.458..51.962 rows=10 loops=1)
+               Workers Planned: 1
+               Params Evaluated: $0
+               Workers Launched: 1
+               ->  Sort  (cost=4196.16..4210.86 rows=5882 width=6) (actual time=14.919..14.921 rows=5 loops=2)
+                     Sort Key: thp.puan DESC
+                     Sort Method: quicksort  Memory: 697kB
+                     Worker 0:  Sort Method: quicksort  Memory: 25kB
+                     ->  Parallel Seq Scan on takimhaftapuani thp  (cost=0.00..3827.88 rows=5882 width=6) (actual time=0.004..14.281 rows=5000 loops=2)
+                           Filter: (hafta_id = $0)
+                           Rows Removed by Filter: 145000
+         ->  Memoize  (cost=0.30..0.36 rows=1 width=19) (actual time=0.112..0.112 rows=1 loops=10)
+               Cache Key: thp.takim_id
+               Cache Mode: logical
+               Hits: 0  Misses: 10  Evictions: 0  Overflows: 0  Memory Usage: 2kB
+               ->  Index Scan using fantezitakim_pkey on fantezitakim ft  (cost=0.29..0.35 rows=1 width=19) (actual time=0.110..0.110 rows=1 loops=10)
+                     Index Cond: (takim_id = thp.takim_id)
+ Planning Time: 0.259 ms
+ Execution Time: 53.290 ms
+
+### U2 Takimin transfer gecmisi            [ix_transfer_takim_hafta]
+                                                                QUERY PLAN                                                                 
+-------------------------------------------------------------------------------------------------------------------------------------------
+ Gather Merge  (cost=4966.29..4968.13 rows=16 width=44) (actual time=46.974..51.312 rows=39 loops=1)
+   Workers Planned: 1
+   Workers Launched: 1
+   ->  Sort  (cost=3966.28..3966.32 rows=16 width=44) (actual time=5.683..5.685 rows=20 loops=2)
+         Sort Key: t.transfer_id
+         Sort Method: quicksort  Memory: 27kB
+         Worker 0:  Sort Method: quicksort  Memory: 25kB
+         ->  Hash Join  (cost=32.68..3965.96 rows=16 width=44) (actual time=0.300..5.639 rows=20 loops=2)
+               Hash Cond: (t.giren_oyuncu_id = g.oyuncu_id)
+               ->  Hash Join  (cost=16.34..3949.58 rows=16 width=33) (actual time=0.141..5.466 rows=20 loops=2)
+                     Hash Cond: (t.cikan_oyuncu_id = c.oyuncu_id)
+                     ->  Parallel Seq Scan on transfer t  (cost=0.00..3933.20 rows=16 width=22) (actual time=0.108..5.410 rows=20 loops=2)
+                           Filter: (takim_id = 1)
+                           Rows Removed by Filter: 133546
+                     ->  Hash  (cost=10.04..10.04 rows=504 width=19) (actual time=0.058..0.058 rows=504 loops=1)
+                           Buckets: 1024  Batches: 1  Memory Usage: 35kB
+                           ->  Seq Scan on oyuncu c  (cost=0.00..10.04 rows=504 width=19) (actual time=0.005..0.028 rows=504 loops=1)
+               ->  Hash  (cost=10.04..10.04 rows=504 width=19) (actual time=0.120..0.120 rows=504 loops=2)
+                     Buckets: 1024  Batches: 1  Memory Usage: 35kB
+                     ->  Seq Scan on oyuncu g  (cost=0.00..10.04 rows=504 width=19) (actual time=0.052..0.084 rows=504 loops=2)
+ Planning Time: 0.195 ms
+ Execution Time: 51.353 ms
+
+### U3 Takimin ligleri                     [ix_liguyeligi_takim]
+                                                      QUERY PLAN                                                       
+-----------------------------------------------------------------------------------------------------------------------
+ Nested Loop  (cost=0.28..703.75 rows=4 width=35) (actual time=0.009..3.590 rows=4 loops=1)
+   ->  Seq Scan on liguyeligi lu  (cost=0.00..670.55 rows=4 width=4) (actual time=0.005..3.538 rows=4 loops=1)
+         Filter: (takim_id = 1)
+         Rows Removed by Filter: 36920
+   ->  Index Scan using lig_pkey on lig l  (cost=0.28..8.30 rows=1 width=35) (actual time=0.007..0.007 rows=1 loops=4)
+         Index Cond: (lig_id = lu.lig_id)
+ Planning Time: 0.331 ms
+ Execution Time: 3.609 ms
+
+### U4 Oyuncu detayi: olaylar ve dakikalar [ix_olay_oyuncu_tip, ix_mackadrosu_oyuncu]
+                                                      QUERY PLAN                                                      
+----------------------------------------------------------------------------------------------------------------------
+ Result  (cost=337.85..337.86 rows=1 width=24) (actual time=0.774..0.775 rows=1 loops=1)
+   InitPlan 1 (returns $0)
+     ->  Aggregate  (cost=134.83..134.84 rows=1 width=8) (actual time=0.333..0.333 rows=1 loops=1)
+           ->  Seq Scan on mackadrosu  (cost=0.00..134.80 rows=12 width=2) (actual time=0.008..0.321 rows=20 loops=1)
+                 Filter: (oyuncu_id = 100)
+                 Rows Removed by Filter: 7484
+   InitPlan 2 (returns $1)
+     ->  Aggregate  (cost=101.49..101.50 rows=1 width=8) (actual time=0.243..0.243 rows=1 loops=1)
+           ->  Seq Scan on olay  (cost=0.00..101.49 rows=1 width=0) (actual time=0.242..0.242 rows=0 loops=1)
+                 Filter: ((oyuncu_id = 100) AND ((olay_tipi)::text = 'GOL'::text))
+                 Rows Removed by Filter: 4766
+   InitPlan 3 (returns $2)
+     ->  Aggregate  (cost=101.49..101.50 rows=1 width=8) (actual time=0.197..0.197 rows=1 loops=1)
+           ->  Seq Scan on olay olay_1  (cost=0.00..101.49 rows=1 width=0) (actual time=0.052..0.196 rows=2 loops=1)
+                 Filter: ((oyuncu_id = 100) AND ((olay_tipi)::text = 'KART'::text))
+                 Rows Removed by Filter: 4764
+ Planning Time: 0.099 ms
+ Execution Time: 0.796 ms
+
+### U5 Gece guncellemesi: gunluk net talep [ix_transfer_tarih]
+                                                                         QUERY PLAN                                                                          
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize GroupAggregate  (cost=8894.78..8951.15 rows=200 width=12) (actual time=151.335..155.392 rows=342 loops=1)
+   Group Key: transfer.giren_oyuncu_id
+   ->  Gather Merge  (cost=8894.78..8947.15 rows=400 width=12) (actual time=151.325..155.337 rows=342 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         ->  Partial GroupAggregate  (cost=7894.76..7900.96 rows=200 width=12) (actual time=10.513..10.586 rows=114 loops=3)
+               Group Key: transfer.giren_oyuncu_id
+               ->  Sort  (cost=7894.76..7896.16 rows=560 width=8) (actual time=10.511..10.538 rows=561 loops=3)
+                     Sort Key: transfer.giren_oyuncu_id
+                     Sort Method: quicksort  Memory: 101kB
+                     Worker 0:  Sort Method: quicksort  Memory: 25kB
+                     Worker 1:  Sort Method: quicksort  Memory: 25kB
+                     ->  Parallel Append  (cost=0.00..7869.20 rows=560 width=8) (actual time=4.353..10.379 rows=561 loops=3)
+                           ->  Parallel Seq Scan on transfer  (cost=0.00..3933.20 rows=395 width=8) (actual time=17.529..17.694 rows=841 loops=1)
+                                 Filter: (tarih = '2026-11-29'::date)
+                                 Rows Removed by Filter: 266290
+                           ->  Parallel Seq Scan on transfer transfer_1  (cost=0.00..3933.20 rows=395 width=8) (actual time=13.056..13.374 rows=841 loops=1)
+                                 Filter: (tarih = '2026-11-29'::date)
+                                 Rows Removed by Filter: 266290
+ Planning Time: 0.067 ms
+ Execution Time: 155.425 ms
+
+==================================================================
+  INDEKSLI
+==================================================================
+### S1 Ozel lig siralamasi
+                                                                                                       QUERY PLAN                                                                                                       
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=145.25..145.25 rows=1 width=52) (actual time=0.690..0.694 rows=8 loops=1)
+   Sort Key: z.sira
+   Sort Method: quicksort  Memory: 25kB
+   ->  Subquery Scan on z  (cost=137.44..145.24 rows=1 width=52) (actual time=0.617..0.689 rows=8 loops=1)
+         Filter: (z.hafta_no = 30)
+         Rows Removed by Filter: 232
+         ->  WindowAgg  (cost=137.44..142.24 rows=240 width=58) (actual time=0.607..0.682 rows=240 loops=1)
+               ->  Sort  (cost=137.44..138.04 rows=240 width=50) (actual time=0.604..0.613 rows=240 loops=1)
+                     Sort Key: y.takim_id, y.hafta_no
+                     Sort Method: quicksort  Memory: 42kB
+                     ->  Subquery Scan on y  (cost=123.15..127.95 rows=240 width=50) (actual time=0.463..0.555 rows=240 loops=1)
+                           ->  WindowAgg  (cost=123.15..127.95 rows=240 width=50) (actual time=0.462..0.542 rows=240 loops=1)
+                                 ->  Sort  (cost=123.15..123.75 rows=240 width=42) (actual time=0.460..0.468 rows=240 loops=1)
+                                       Sort Key: x.hafta_no, x.kumulatif DESC
+                                       Sort Method: quicksort  Memory: 42kB
+                                       ->  Subquery Scan on x  (cost=108.86..113.66 rows=240 width=42) (actual time=0.328..0.420 rows=240 loops=1)
+                                             ->  WindowAgg  (cost=108.86..113.66 rows=240 width=42) (actual time=0.327..0.409 rows=240 loops=1)
+                                                   ->  Sort  (cost=108.86..109.46 rows=240 width=34) (actual time=0.321..0.329 rows=240 loops=1)
+                                                         Sort Key: ft.takim_id, h.hafta_no
+                                                         Sort Method: quicksort  Memory: 39kB
+                                                         ->  Hash Join  (cost=3.13..99.37 rows=240 width=34) (actual time=0.052..0.299 rows=240 loops=1)
+                                                               Hash Cond: (thp.hafta_id = h.hafta_id)
+                                                               ->  Nested Loop  (cost=1.28..96.81 rows=240 width=36) (actual time=0.028..0.251 rows=240 loops=1)
+                                                                     ->  Nested Loop  (cost=0.86..77.97 rows=8 width=34) (actual time=0.017..0.050 rows=8 loops=1)
+                                                                           ->  Nested Loop  (cost=0.57..74.85 rows=8 width=27) (actual time=0.013..0.032 rows=8 loops=1)
+                                                                                 ->  Index Only Scan using liguyeligi_pkey on liguyeligi lu  (cost=0.29..8.43 rows=8 width=4) (actual time=0.007..0.009 rows=8 loops=1)
+                                                                                       Index Cond: (lig_id = 20)
+                                                                                       Heap Fetches: 0
+                                                                                 ->  Index Scan using fantezitakim_pkey on fantezitakim ft  (cost=0.29..8.30 rows=1 width=23) (actual time=0.002..0.002 rows=1 loops=8)
+                                                                                       Index Cond: (takim_id = lu.takim_id)
+                                                                           ->  Index Scan using kullanici_pkey on kullanici k  (cost=0.29..0.39 rows=1 width=15) (actual time=0.002..0.002 rows=1 loops=8)
+                                                                                 Index Cond: (kullanici_id = ft.kullanici_id)
+                                                                     ->  Index Scan using takimhaftapuani_pkey on takimhaftapuani thp  (cost=0.42..2.06 rows=30 width=10) (actual time=0.004..0.023 rows=30 loops=8)
+                                                                           Index Cond: (takim_id = ft.takim_id)
+                                                               ->  Hash  (cost=1.43..1.43 rows=34 width=6) (actual time=0.019..0.019 rows=34 loops=1)
+                                                                     Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                                                                     ->  Seq Scan on hafta h  (cost=0.00..1.43 rows=34 width=6) (actual time=0.011..0.013 rows=34 loops=1)
+                                                                           Filter: (sezon_id = 1)
+ Planning Time: 1.145 ms
+ Execution Time: 0.745 ms
+
+### S2 En cok secilen oyuncular            [ix_kadro_hafta_oyuncu]
+                                                                                           QUERY PLAN                                                                                            
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=77672.24..77679.80 rows=3024 width=113) (actual time=117.478..117.485 rows=44 loops=1)
+   Sort Key: (count(*)) DESC
+   Sort Method: quicksort  Memory: 28kB
+   ->  HashAggregate  (cost=77240.38..77497.42 rows=3024 width=113) (actual time=117.344..117.462 rows=44 loops=1)
+         Group Key: o.oyuncu_id, k.kisa_ad, (count(DISTINCT ks2.takim_id))
+         Filter: ((count(*))::numeric >= (0.10 * ((count(DISTINCT ks2.takim_id)))::numeric))
+         Batches: 1  Memory Usage: 465kB
+         Rows Removed by Filter: 460
+         ->  Hash Join  (cost=46168.56..75530.81 rows=136765 width=34) (actual time=47.376..94.534 rows=150000 loops=1)
+               Hash Cond: (o.kulup_id = k.kulup_id)
+               ->  Hash Join  (cost=46167.15..75085.87 rows=136765 width=35) (actual time=47.350..80.105 rows=150000 loops=1)
+                     Hash Cond: (ks.oyuncu_id = o.oyuncu_id)
+                     ->  Nested Loop  (cost=46150.81..74707.51 rows=136765 width=13) (actual time=47.206..63.389 rows=150000 loops=1)
+                           ->  Nested Loop  (cost=44459.88..44472.58 rows=1 width=12) (actual time=44.128..44.139 rows=1 loops=1)
+                                 ->  Index Scan using hafta_pkey on hafta h  (cost=0.14..12.82 rows=1 width=4) (actual time=0.012..0.021 rows=1 loops=1)
+                                       Filter: ((sezon_id = 1) AND (hafta_no = 30))
+                                       Rows Removed by Filter: 33
+                                 ->  Aggregate  (cost=44459.74..44459.75 rows=1 width=8) (actual time=44.113..44.115 rows=1 loops=1)
+                                       ->  Sort  (cost=43775.91..44117.83 rows=136765 width=4) (actual time=35.831..39.851 rows=150000 loops=1)
+                                             Sort Key: ks2.takim_id
+                                             Sort Method: quicksort  Memory: 4096kB
+                                             ->  Nested Loop  (cost=1690.93..30236.44 rows=136765 width=4) (actual time=7.546..29.560 rows=150000 loops=1)
+                                                   ->  Seq Scan on hafta h2  (cost=0.00..1.51 rows=1 width=4) (actual time=0.008..0.009 rows=1 loops=1)
+                                                         Filter: ((sezon_id = 1) AND (hafta_no = 30))
+                                                         Rows Removed by Filter: 33
+                                                   ->  Bitmap Heap Scan on kadrosecimi ks2  (cost=1690.93..28734.93 rows=150000 width=8) (actual time=7.531..23.234 rows=150000 loops=1)
+                                                         Recheck Cond: (h2.hafta_id = hafta_id)
+                                                         Heap Blocks: exact=812
+                                                         ->  Bitmap Index Scan on ix_kadro_hafta_oyuncu  (cost=0.00..1653.43 rows=150000 width=0) (actual time=7.427..7.427 rows=150000 loops=1)
+                                                               Index Cond: (hafta_id = h2.hafta_id)
+                           ->  Bitmap Heap Scan on kadrosecimi ks  (cost=1690.93..28734.93 rows=150000 width=9) (actual time=3.055..10.340 rows=150000 loops=1)
+                                 Recheck Cond: (h.hafta_id = hafta_id)
+                                 Heap Blocks: exact=812
+                                 ->  Bitmap Index Scan on ix_kadro_hafta_oyuncu  (cost=0.00..1653.43 rows=150000 width=0) (actual time=2.993..2.993 rows=150000 loops=1)
+                                       Index Cond: (hafta_id = h.hafta_id)
+                     ->  Hash  (cost=10.04..10.04 rows=504 width=26) (actual time=0.138..0.139 rows=504 loops=1)
+                           Buckets: 1024  Batches: 1  Memory Usage: 38kB
+                           ->  Seq Scan on oyuncu o  (cost=0.00..10.04 rows=504 width=26) (actual time=0.006..0.064 rows=504 loops=1)
+               ->  Hash  (cost=1.18..1.18 rows=18 width=7) (actual time=0.019..0.019 rows=18 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                     ->  Seq Scan on kulup k  (cost=0.00..1.18 rows=18 width=7) (actual time=0.010..0.013 rows=18 loops=1)
+ Planning Time: 1.289 ms
+ Execution Time: 118.269 ms
+
+### S3 Form tablosu
+                                                                                                QUERY PLAN                                                                                                 
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=976.46..976.46 rows=1 width=91) (actual time=46.505..46.523 rows=20 loops=1)
+   InitPlan 1 (returns $1)
+     ->  Aggregate  (cost=1.51..1.52 rows=1 width=2) (actual time=0.029..0.029 rows=1 loops=1)
+           ->  Seq Scan on hafta  (cost=0.00..1.51 rows=1 width=2) (actual time=0.019..0.022 rows=30 loops=1)
+                 Filter: (((durum)::text = 'TAMAMLANDI'::text) AND (sezon_id = 1))
+                 Rows Removed by Filter: 4
+   ->  Sort  (cost=974.94..974.94 rows=1 width=91) (actual time=46.504..46.519 rows=20 loops=1)
+         Sort Key: f.form DESC
+         Sort Method: top-N heapsort  Memory: 27kB
+         ->  Nested Loop  (cost=940.80..974.93 rows=1 width=91) (actual time=28.522..46.381 rows=504 loops=1)
+               Join Filter: (k.kulup_id = o.kulup_id)
+               Rows Removed by Join Filter: 4284
+               ->  Nested Loop  (cost=940.80..973.52 rows=1 width=60) (actual time=28.516..44.988 rows=504 loops=1)
+                     Join Filter: (o.oyuncu_id = f.oyuncu_id)
+                     Rows Removed by Join Filter: 126756
+                     ->  Subquery Scan on f  (cost=940.80..957.18 rows=1 width=36) (actual time=28.509..35.686 rows=504 loops=1)
+                           Filter: (f.hafta_no = $1)
+                           Rows Removed by Filter: 14616
+                           ->  WindowAgg  (cost=940.80..950.88 rows=504 width=38) (actual time=28.462..35.213 rows=15120 loops=1)
+                                 ->  Sort  (cost=940.80..942.06 rows=504 width=10) (actual time=28.447..29.160 rows=15120 loops=1)
+                                       Sort Key: oy.oyuncu_id, h.hafta_no
+                                       Sort Method: quicksort  Memory: 916kB
+                                       ->  Hash Right Join  (cost=864.70..918.18 rows=504 width=10) (actual time=19.590..24.859 rows=15120 loops=1)
+                                             Hash Cond: ((mk.oyuncu_id = oy.oyuncu_id) AND (m.hafta_id = h.hafta_id))
+                                             ->  HashAggregate  (cost=840.55..865.19 rows=1643 width=96) (actual time=17.198..20.040 rows=7504 loops=1)
+                                                   Group Key: mk.oyuncu_id, m.hafta_id, h_1.sezon_id
+                                                   Batches: 1  Memory Usage: 3217kB
+                                                   ->  Hash Left Join  (cost=468.98..717.32 rows=1643 width=116) (actual time=4.156..12.214 rows=7504 loops=1)
+                                                         Hash Cond: ((mk.mac_id = a.mac_id) AND (mk.oyuncu_id = a.oyuncu_id))
+                                                         ->  Hash Left Join  (cost=445.62..685.34 rows=1643 width=112) (actual time=3.897..10.695 rows=7504 loops=1)
+                                                               Hash Cond: ((mk.mac_id = e.mac_id) AND (mk.oyuncu_id = e.oyuncu_id))
+                                                               ->  Hash Join  (cost=32.50..263.60 rows=1643 width=48) (actual time=0.177..4.719 rows=7504 loops=1)
+                                                                     Hash Cond: ((h_1.sezon_id = r.sezon_id) AND (oy_1.mevki = r.mevki))
+                                                                     ->  Hash Join  (cost=28.28..219.84 rows=6571 width=29) (actual time=0.136..3.175 rows=7504 loops=1)
+                                                                           Hash Cond: (mk.oyuncu_id = oy_1.oyuncu_id)
+                                                                           ->  Hash Join  (cost=11.94..186.11 rows=6571 width=26) (actual time=0.069..2.250 rows=7504 loops=1)
+                                                                                 Hash Cond: (m.hafta_id = h_1.hafta_id)
+                                                                                 ->  Hash Join  (cost=10.18..164.95 rows=6571 width=22) (actual time=0.058..1.483 rows=7504 loops=1)
+                                                                                       Hash Cond: (mk.mac_id = m.mac_id)
+                                                                                       ->  Seq Scan on mackadrosu mk  (cost=0.00..134.80 rows=7503 width=14) (actual time=0.005..0.531 rows=7504 loops=1)
+                                                                                             Filter: (dakika > 0)
+                                                                                       ->  Hash  (cost=6.83..6.83 rows=268 width=12) (actual time=0.050..0.051 rows=268 loops=1)
+                                                                                             Buckets: 1024  Batches: 1  Memory Usage: 20kB
+                                                                                             ->  Seq Scan on mac m  (cost=0.00..6.83 rows=268 width=12) (actual time=0.006..0.032 rows=268 loops=1)
+                                                                                                   Filter: ((durum)::text = 'OYNANDI'::text)
+                                                                                                   Rows Removed by Filter: 38
+                                                                                 ->  Hash  (cost=1.34..1.34 rows=34 width=8) (actual time=0.008..0.009 rows=34 loops=1)
+                                                                                       Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                                                                                       ->  Seq Scan on hafta h_1  (cost=0.00..1.34 rows=34 width=8) (actual time=0.004..0.005 rows=34 loops=1)
+                                                                           ->  Hash  (cost=10.04..10.04 rows=504 width=7) (actual time=0.063..0.063 rows=504 loops=1)
+                                                                                 Buckets: 1024  Batches: 1  Memory Usage: 28kB
+                                                                                 ->  Seq Scan on oyuncu oy_1  (cost=0.00..10.04 rows=504 width=7) (actual time=0.006..0.035 rows=504 loops=1)
+                                                                     ->  Hash  (cost=4.16..4.16 rows=4 width=29) (actual time=0.035..0.036 rows=4 loops=1)
+                                                                           Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                                                           ->  Subquery Scan on r  (cost=4.08..4.16 rows=4 width=29) (actual time=0.032..0.033 rows=4 loops=1)
+                                                                                 ->  HashAggregate  (cost=4.08..4.12 rows=4 width=29) (actual time=0.031..0.032 rows=4 loops=1)
+                                                                                       Group Key: puankurali.sezon_id, puankurali.mevki
+                                                                                       Batches: 1  Memory Usage: 24kB
+                                                                                       ->  Seq Scan on puankurali  (cost=0.00..1.44 rows=44 width=20) (actual time=0.007..0.008 rows=44 loops=1)
+                                                               ->  Hash  (cost=405.96..405.96 rows=477 width=72) (actual time=3.716..3.719 rows=3292 loops=1)
+                                                                     Buckets: 4096 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 367kB
+                                                                     ->  Subquery Scan on e  (cost=396.42..405.96 rows=477 width=72) (actual time=2.651..3.243 rows=3292 loops=1)
+                                                                           ->  HashAggregate  (cost=396.42..401.19 rows=477 width=72) (actual time=2.651..3.073 rows=3292 loops=1)
+                                                                                 Group Key: o_1.mac_id, o_1.oyuncu_id
+                                                                                 Batches: 1  Memory Usage: 881kB
+                                                                                 ->  Hash Left Join  (cost=54.22..181.95 rows=4766 width=29) (actual time=0.284..1.386 rows=4766 loops=1)
+                                                                                       Hash Cond: ((o_1.mac_id = k_1.mac_id) AND (o_1.sira_no = k_1.sira_no))
+                                                                                       ->  Hash Left Join  (cost=22.02..124.72 rows=4766 width=25) (actual time=0.102..0.766 rows=4766 loops=1)
+                                                                                             Hash Cond: ((o_1.mac_id = g.mac_id) AND (o_1.sira_no = g.sira_no))
+                                                                                             ->  Seq Scan on olay o_1  (cost=0.00..77.66 rows=4766 width=18) (actual time=0.004..0.160 rows=4766 loops=1)
+                                                                                             ->  Hash  (cost=11.81..11.81 rows=681 width=13) (actual time=0.093..0.094 rows=681 loops=1)
+                                                                                                   Buckets: 1024  Batches: 1  Memory Usage: 39kB
+                                                                                                   ->  Seq Scan on gol g  (cost=0.00..11.81 rows=681 width=13) (actual time=0.005..0.042 rows=681 loops=1)
+                                                                                       ->  Hash  (cost=16.48..16.48 rows=1048 width=12) (actual time=0.143..0.143 rows=1048 loops=1)
+                                                                                             Buckets: 2048  Batches: 1  Memory Usage: 64kB
+                                                                                             ->  Seq Scan on kart k_1  (cost=0.00..16.48 rows=1048 width=12) (actual time=0.005..0.065 rows=1048 loops=1)
+                                                         ->  Hash  (cost=19.85..19.85 rows=234 width=16) (actual time=0.244..0.245 rows=435 loops=1)
+                                                               Buckets: 1024  Batches: 1  Memory Usage: 29kB
+                                                               ->  Subquery Scan on a  (cost=15.17..19.85 rows=234 width=16) (actual time=0.138..0.195 rows=435 loops=1)
+                                                                     ->  HashAggregate  (cost=15.17..17.51 rows=234 width=16) (actual time=0.137..0.174 rows=435 loops=1)
+                                                                           Group Key: gol.mac_id, gol.asist_oyuncu_id
+                                                                           Batches: 1  Memory Usage: 61kB
+                                                                           ->  Seq Scan on gol  (cost=0.00..11.81 rows=448 width=8) (actual time=0.011..0.058 rows=448 loops=1)
+                                                                                 Filter: (asist_oyuncu_id IS NOT NULL)
+                                                                                 Rows Removed by Filter: 233
+                                             ->  Hash  (cost=16.59..16.59 rows=504 width=10) (actual time=2.387..2.388 rows=15120 loops=1)
+                                                   Buckets: 16384 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 778kB
+                                                   ->  Nested Loop  (cost=0.00..16.59 rows=504 width=10) (actual time=0.018..1.290 rows=15120 loops=1)
+                                                         ->  Seq Scan on hafta h  (cost=0.00..1.51 rows=1 width=6) (actual time=0.012..0.015 rows=30 loops=1)
+                                                               Filter: ((sezon_id = 1) AND ((durum)::text = 'TAMAMLANDI'::text))
+                                                               Rows Removed by Filter: 4
+                                                         ->  Seq Scan on oyuncu oy  (cost=0.00..10.04 rows=504 width=4) (actual time=0.001..0.017 rows=504 loops=30)
+                     ->  Seq Scan on oyuncu o  (cost=0.00..10.04 rows=504 width=32) (actual time=0.001..0.009 rows=252 loops=504)
+               ->  Seq Scan on kulup k  (cost=0.00..1.18 rows=18 width=7) (actual time=0.000..0.001 rows=10 loops=504)
+ Planning Time: 2.769 ms
+ Execution Time: 47.403 ms
+
+### S4 Fiyat/performans                    [ix_mackadrosu_oyuncu]
+                                                                                         QUERY PLAN                                                                                         
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=109614.70..110601.75 rows=20 width=306) (actual time=36.519..36.931 rows=20 loops=1)
+   CTE oyuncu_ozet
+     ->  HashAggregate  (cost=1348.93..1447.51 rows=2191 width=79) (actual time=28.813..29.006 rows=264 loops=1)
+           Group Key: o.oyuncu_id, k.kisa_ad
+           Filter: (count(*) FILTER (WHERE (mk.dakika >= 60)) >= 5)
+           Batches: 1  Memory Usage: 273kB
+           Rows Removed by Filter: 202
+           ->  Hash Join  (cost=1122.31..1266.78 rows=6572 width=37) (actual time=19.382..27.237 rows=7504 loops=1)
+                 Hash Cond: (m.hafta_id = h.hafta_id)
+                 ->  Hash Join  (cost=1120.46..1245.53 rows=6572 width=41) (actual time=19.355..26.342 rows=7504 loops=1)
+                       Hash Cond: (o.kulup_id = k.kulup_id)
+                       ->  Hash Right Join  (cost=1119.06..1222.81 rows=6572 width=42) (actual time=19.344..25.392 rows=7504 loops=1)
+                             Hash Cond: ((mk_1.oyuncu_id = o.oyuncu_id) AND (m_1.hafta_id = m.hafta_id))
+                             ->  HashAggregate  (cost=840.55..865.19 rows=1643 width=96) (actual time=16.224..19.725 rows=7504 loops=1)
+                                   Group Key: mk_1.oyuncu_id, m_1.hafta_id, h_1.sezon_id
+                                   Batches: 1  Memory Usage: 3217kB
+                                   ->  Hash Left Join  (cost=468.98..717.32 rows=1643 width=116) (actual time=4.256..11.627 rows=7504 loops=1)
+                                         Hash Cond: ((mk_1.mac_id = a.mac_id) AND (mk_1.oyuncu_id = a.oyuncu_id))
+                                         ->  Hash Left Join  (cost=445.62..685.34 rows=1643 width=112) (actual time=4.074..10.454 rows=7504 loops=1)
+                                               Hash Cond: ((mk_1.mac_id = e.mac_id) AND (mk_1.oyuncu_id = e.oyuncu_id))
+                                               ->  Hash Join  (cost=32.50..263.60 rows=1643 width=48) (actual time=0.216..4.860 rows=7504 loops=1)
+                                                     Hash Cond: ((h_1.sezon_id = r.sezon_id) AND (oy.mevki = r.mevki))
+                                                     ->  Hash Join  (cost=28.28..219.84 rows=6571 width=29) (actual time=0.170..3.277 rows=7504 loops=1)
+                                                           Hash Cond: (mk_1.oyuncu_id = oy.oyuncu_id)
+                                                           ->  Hash Join  (cost=11.94..186.11 rows=6571 width=26) (actual time=0.097..2.316 rows=7504 loops=1)
+                                                                 Hash Cond: (m_1.hafta_id = h_1.hafta_id)
+                                                                 ->  Hash Join  (cost=10.18..164.95 rows=6571 width=22) (actual time=0.082..1.494 rows=7504 loops=1)
+                                                                       Hash Cond: (mk_1.mac_id = m_1.mac_id)
+                                                                       ->  Seq Scan on mackadrosu mk_1  (cost=0.00..134.80 rows=7503 width=14) (actual time=0.006..0.513 rows=7504 loops=1)
+                                                                             Filter: (dakika > 0)
+                                                                       ->  Hash  (cost=6.83..6.83 rows=268 width=12) (actual time=0.072..0.072 rows=268 loops=1)
+                                                                             Buckets: 1024  Batches: 1  Memory Usage: 20kB
+                                                                             ->  Seq Scan on mac m_1  (cost=0.00..6.83 rows=268 width=12) (actual time=0.005..0.035 rows=268 loops=1)
+                                                                                   Filter: ((durum)::text = 'OYNANDI'::text)
+                                                                                   Rows Removed by Filter: 38
+                                                                 ->  Hash  (cost=1.34..1.34 rows=34 width=8) (actual time=0.011..0.012 rows=34 loops=1)
+                                                                       Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                                                                       ->  Seq Scan on hafta h_1  (cost=0.00..1.34 rows=34 width=8) (actual time=0.005..0.008 rows=34 loops=1)
+                                                           ->  Hash  (cost=10.04..10.04 rows=504 width=7) (actual time=0.069..0.070 rows=504 loops=1)
+                                                                 Buckets: 1024  Batches: 1  Memory Usage: 28kB
+                                                                 ->  Seq Scan on oyuncu oy  (cost=0.00..10.04 rows=504 width=7) (actual time=0.005..0.038 rows=504 loops=1)
+                                                     ->  Hash  (cost=4.16..4.16 rows=4 width=29) (actual time=0.038..0.039 rows=4 loops=1)
+                                                           Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                                           ->  Subquery Scan on r  (cost=4.08..4.16 rows=4 width=29) (actual time=0.032..0.034 rows=4 loops=1)
+                                                                 ->  HashAggregate  (cost=4.08..4.12 rows=4 width=29) (actual time=0.031..0.033 rows=4 loops=1)
+                                                                       Group Key: puankurali.sezon_id, puankurali.mevki
+                                                                       Batches: 1  Memory Usage: 24kB
+                                                                       ->  Seq Scan on puankurali  (cost=0.00..1.44 rows=44 width=20) (actual time=0.008..0.009 rows=44 loops=1)
+                                               ->  Hash  (cost=405.96..405.96 rows=477 width=72) (actual time=3.853..3.856 rows=3292 loops=1)
+                                                     Buckets: 4096 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 367kB
+                                                     ->  Subquery Scan on e  (cost=396.42..405.96 rows=477 width=72) (actual time=2.833..3.428 rows=3292 loops=1)
+                                                           ->  HashAggregate  (cost=396.42..401.19 rows=477 width=72) (actual time=2.832..3.257 rows=3292 loops=1)
+                                                                 Group Key: o_1.mac_id, o_1.oyuncu_id
+                                                                 Batches: 1  Memory Usage: 881kB
+                                                                 ->  Hash Left Join  (cost=54.22..181.95 rows=4766 width=29) (actual time=0.289..1.433 rows=4766 loops=1)
+                                                                       Hash Cond: ((o_1.mac_id = k_1.mac_id) AND (o_1.sira_no = k_1.sira_no))
+                                                                       ->  Hash Left Join  (cost=22.02..124.72 rows=4766 width=25) (actual time=0.109..0.803 rows=4766 loops=1)
+                                                                             Hash Cond: ((o_1.mac_id = g.mac_id) AND (o_1.sira_no = g.sira_no))
+                                                                             ->  Seq Scan on olay o_1  (cost=0.00..77.66 rows=4766 width=18) (actual time=0.006..0.170 rows=4766 loops=1)
+                                                                             ->  Hash  (cost=11.81..11.81 rows=681 width=13) (actual time=0.097..0.098 rows=681 loops=1)
+                                                                                   Buckets: 1024  Batches: 1  Memory Usage: 39kB
+                                                                                   ->  Seq Scan on gol g  (cost=0.00..11.81 rows=681 width=13) (actual time=0.005..0.046 rows=681 loops=1)
+                                                                       ->  Hash  (cost=16.48..16.48 rows=1048 width=12) (actual time=0.164..0.164 rows=1048 loops=1)
+                                                                             Buckets: 2048  Batches: 1  Memory Usage: 64kB
+                                                                             ->  Seq Scan on kart k_1  (cost=0.00..16.48 rows=1048 width=12) (actual time=0.006..0.070 rows=1048 loops=1)
+                                         ->  Hash  (cost=19.85..19.85 rows=234 width=16) (actual time=0.175..0.177 rows=435 loops=1)
+                                               Buckets: 1024  Batches: 1  Memory Usage: 29kB
+                                               ->  Subquery Scan on a  (cost=15.17..19.85 rows=234 width=16) (actual time=0.101..0.145 rows=435 loops=1)
+                                                     ->  HashAggregate  (cost=15.17..17.51 rows=234 width=16) (actual time=0.100..0.127 rows=435 loops=1)
+                                                           Group Key: gol.mac_id, gol.asist_oyuncu_id
+                                                           Batches: 1  Memory Usage: 61kB
+                                                           ->  Seq Scan on gol  (cost=0.00..11.81 rows=448 width=8) (actual time=0.013..0.052 rows=448 loops=1)
+                                                                 Filter: (asist_oyuncu_id IS NOT NULL)
+                                                                 Rows Removed by Filter: 233
+                             ->  Hash  (cost=179.93..179.93 rows=6572 width=38) (actual time=3.097..3.100 rows=7504 loops=1)
+                                   Buckets: 8192  Batches: 1  Memory Usage: 612kB
+                                   ->  Hash Join  (cost=26.52..179.93 rows=6572 width=38) (actual time=0.185..2.154 rows=7504 loops=1)
+                                         Hash Cond: (mk.oyuncu_id = o.oyuncu_id)
+                                         ->  Hash Join  (cost=10.18..146.19 rows=6572 width=10) (actual time=0.054..1.190 rows=7504 loops=1)
+                                               Hash Cond: (mk.mac_id = m.mac_id)
+                                               ->  Seq Scan on mackadrosu mk  (cost=0.00..116.04 rows=7504 width=10) (actual time=0.004..0.245 rows=7504 loops=1)
+                                               ->  Hash  (cost=6.83..6.83 rows=268 width=8) (actual time=0.047..0.047 rows=268 loops=1)
+                                                     Buckets: 1024  Batches: 1  Memory Usage: 19kB
+                                                     ->  Seq Scan on mac m  (cost=0.00..6.83 rows=268 width=8) (actual time=0.005..0.031 rows=268 loops=1)
+                                                           Filter: ((durum)::text = 'OYNANDI'::text)
+                                                           Rows Removed by Filter: 38
+                                         ->  Hash  (cost=10.04..10.04 rows=504 width=32) (actual time=0.090..0.091 rows=504 loops=1)
+                                               Buckets: 1024  Batches: 1  Memory Usage: 41kB
+                                               ->  Seq Scan on oyuncu o  (cost=0.00..10.04 rows=504 width=32) (actual time=0.005..0.042 rows=504 loops=1)
+                       ->  Hash  (cost=1.18..1.18 rows=18 width=7) (actual time=0.008..0.009 rows=18 loops=1)
+                             Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                             ->  Seq Scan on kulup k  (cost=0.00..1.18 rows=18 width=7) (actual time=0.005..0.006 rows=18 loops=1)
+                 ->  Hash  (cost=1.43..1.43 rows=34 width=4) (actual time=0.023..0.023 rows=34 loops=1)
+                       Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                       ->  Seq Scan on hafta h  (cost=0.00..1.43 rows=34 width=4) (actual time=0.017..0.019 rows=34 loops=1)
+                             Filter: (sezon_id = 1)
+   ->  Result  (cost=108167.19..144194.51 rows=730 width=306) (actual time=36.518..36.913 rows=20 loops=1)
+         ->  Sort  (cost=108167.19..108169.01 rows=730 width=274) (actual time=36.495..36.496 rows=20 loops=1)
+               Sort Key: oz.puan_per_birim DESC
+               Sort Method: top-N heapsort  Memory: 29kB
+               ->  CTE Scan on oyuncu_ozet oz  (cost=0.00..108147.76 rows=730 width=274) (actual time=29.160..36.440 rows=144 loops=1)
+                     Filter: (puan_per_birim > (SubPlan 3))
+                     Rows Removed by Filter: 120
+                     SubPlan 3
+                       ->  Aggregate  (cost=49.33..49.34 rows=1 width=32) (actual time=0.028..0.028 rows=1 loops=264)
+                             ->  CTE Scan on oyuncu_ozet x_1  (cost=0.00..49.30 rows=11 width=32) (actual time=0.000..0.021 rows=82 loops=264)
+                                   Filter: (mevki = oz.mevki)
+                                   Rows Removed by Filter: 182
+         SubPlan 2
+           ->  Aggregate  (cost=49.33..49.34 rows=1 width=32) (actual time=0.020..0.020 rows=1 loops=20)
+                 ->  CTE Scan on oyuncu_ozet x  (cost=0.00..49.30 rows=11 width=32) (actual time=0.000..0.017 rows=40 loops=20)
+                       Filter: (mevki = oz.mevki)
+                       Rows Removed by Filter: 224
+ Planning Time: 2.437 ms
+ Execution Time: 37.945 ms
+
+### S5 Kotu transferler                    [ix_transfer_takim_hafta]
+                                                                                           QUERY PLAN                                                                                           
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=1075.30..1075.30 rows=1 width=91) (actual time=42.491..42.512 rows=8 loops=1)
+   Sort Key: (sum(((sc.puan3 - sg.puan3)))) DESC
+   Sort Method: quicksort  Memory: 28kB
+   CTE sonraki3
+     ->  WindowAgg  (cost=940.80..950.88 rows=504 width=14) (actual time=29.943..35.581 rows=15120 loops=1)
+           ->  Sort  (cost=940.80..942.06 rows=504 width=10) (actual time=29.930..30.876 rows=15120 loops=1)
+                 Sort Key: oy.oyuncu_id, h_1.hafta_no
+                 Sort Method: quicksort  Memory: 916kB
+                 ->  Hash Right Join  (cost=864.70..918.18 rows=504 width=10) (actual time=20.764..26.312 rows=15120 loops=1)
+                       Hash Cond: ((mk.oyuncu_id = oy.oyuncu_id) AND (m.hafta_id = h_1.hafta_id))
+                       ->  HashAggregate  (cost=840.55..865.19 rows=1643 width=96) (actual time=18.239..21.163 rows=7504 loops=1)
+                             Group Key: mk.oyuncu_id, m.hafta_id, h_2.sezon_id
+                             Batches: 1  Memory Usage: 3217kB
+                             ->  Hash Left Join  (cost=468.98..717.32 rows=1643 width=116) (actual time=4.919..13.395 rows=7504 loops=1)
+                                   Hash Cond: ((mk.mac_id = a.mac_id) AND (mk.oyuncu_id = a.oyuncu_id))
+                                   ->  Hash Left Join  (cost=445.62..685.34 rows=1643 width=112) (actual time=4.436..11.828 rows=7504 loops=1)
+                                         Hash Cond: ((mk.mac_id = e.mac_id) AND (mk.oyuncu_id = e.oyuncu_id))
+                                         ->  Hash Join  (cost=32.50..263.60 rows=1643 width=48) (actual time=0.240..5.152 rows=7504 loops=1)
+                                               Hash Cond: ((h_2.sezon_id = r.sezon_id) AND (oy_1.mevki = r.mevki))
+                                               ->  Hash Join  (cost=28.28..219.84 rows=6571 width=29) (actual time=0.193..3.576 rows=7504 loops=1)
+                                                     Hash Cond: (mk.oyuncu_id = oy_1.oyuncu_id)
+                                                     ->  Hash Join  (cost=11.94..186.11 rows=6571 width=26) (actual time=0.126..2.458 rows=7504 loops=1)
+                                                           Hash Cond: (m.hafta_id = h_2.hafta_id)
+                                                           ->  Hash Join  (cost=10.18..164.95 rows=6571 width=22) (actual time=0.071..1.445 rows=7504 loops=1)
+                                                                 Hash Cond: (mk.mac_id = m.mac_id)
+                                                                 ->  Seq Scan on mackadrosu mk  (cost=0.00..134.80 rows=7503 width=14) (actual time=0.006..0.485 rows=7504 loops=1)
+                                                                       Filter: (dakika > 0)
+                                                                 ->  Hash  (cost=6.83..6.83 rows=268 width=12) (actual time=0.062..0.062 rows=268 loops=1)
+                                                                       Buckets: 1024  Batches: 1  Memory Usage: 20kB
+                                                                       ->  Seq Scan on mac m  (cost=0.00..6.83 rows=268 width=12) (actual time=0.006..0.037 rows=268 loops=1)
+                                                                             Filter: ((durum)::text = 'OYNANDI'::text)
+                                                                             Rows Removed by Filter: 38
+                                                           ->  Hash  (cost=1.34..1.34 rows=34 width=8) (actual time=0.009..0.010 rows=34 loops=1)
+                                                                 Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                                                                 ->  Seq Scan on hafta h_2  (cost=0.00..1.34 rows=34 width=8) (actual time=0.005..0.007 rows=34 loops=1)
+                                                     ->  Hash  (cost=10.04..10.04 rows=504 width=7) (actual time=0.064..0.065 rows=504 loops=1)
+                                                           Buckets: 1024  Batches: 1  Memory Usage: 28kB
+                                                           ->  Seq Scan on oyuncu oy_1  (cost=0.00..10.04 rows=504 width=7) (actual time=0.004..0.031 rows=504 loops=1)
+                                               ->  Hash  (cost=4.16..4.16 rows=4 width=29) (actual time=0.039..0.040 rows=4 loops=1)
+                                                     Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                                     ->  Subquery Scan on r  (cost=4.08..4.16 rows=4 width=29) (actual time=0.032..0.034 rows=4 loops=1)
+                                                           ->  HashAggregate  (cost=4.08..4.12 rows=4 width=29) (actual time=0.032..0.032 rows=4 loops=1)
+                                                                 Group Key: puankurali.sezon_id, puankurali.mevki
+                                                                 Batches: 1  Memory Usage: 24kB
+                                                                 ->  Seq Scan on puankurali  (cost=0.00..1.44 rows=44 width=20) (actual time=0.007..0.008 rows=44 loops=1)
+                                         ->  Hash  (cost=405.96..405.96 rows=477 width=72) (actual time=4.191..4.198 rows=3292 loops=1)
+                                               Buckets: 4096 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 367kB
+                                               ->  Subquery Scan on e  (cost=396.42..405.96 rows=477 width=72) (actual time=2.934..3.691 rows=3292 loops=1)
+                                                     ->  HashAggregate  (cost=396.42..401.19 rows=477 width=72) (actual time=2.933..3.414 rows=3292 loops=1)
+                                                           Group Key: o.mac_id, o.oyuncu_id
+                                                           Batches: 1  Memory Usage: 881kB
+                                                           ->  Hash Left Join  (cost=54.22..181.95 rows=4766 width=29) (actual time=0.264..1.445 rows=4766 loops=1)
+                                                                 Hash Cond: ((o.mac_id = k.mac_id) AND (o.sira_no = k.sira_no))
+                                                                 ->  Hash Left Join  (cost=22.02..124.72 rows=4766 width=25) (actual time=0.109..0.824 rows=4766 loops=1)
+                                                                       Hash Cond: ((o.mac_id = g.mac_id) AND (o.sira_no = g.sira_no))
+                                                                       ->  Seq Scan on olay o  (cost=0.00..77.66 rows=4766 width=18) (actual time=0.006..0.174 rows=4766 loops=1)
+                                                                       ->  Hash  (cost=11.81..11.81 rows=681 width=13) (actual time=0.098..0.102 rows=681 loops=1)
+                                                                             Buckets: 1024  Batches: 1  Memory Usage: 39kB
+                                                                             ->  Seq Scan on gol g  (cost=0.00..11.81 rows=681 width=13) (actual time=0.006..0.044 rows=681 loops=1)
+                                                                 ->  Hash  (cost=16.48..16.48 rows=1048 width=12) (actual time=0.148..0.148 rows=1048 loops=1)
+                                                                       Buckets: 2048  Batches: 1  Memory Usage: 64kB
+                                                                       ->  Seq Scan on kart k  (cost=0.00..16.48 rows=1048 width=12) (actual time=0.005..0.066 rows=1048 loops=1)
+                                   ->  Hash  (cost=19.85..19.85 rows=234 width=16) (actual time=0.476..0.477 rows=435 loops=1)
+                                         Buckets: 1024  Batches: 1  Memory Usage: 29kB
+                                         ->  Subquery Scan on a  (cost=15.17..19.85 rows=234 width=16) (actual time=0.394..0.440 rows=435 loops=1)
+                                               ->  HashAggregate  (cost=15.17..17.51 rows=234 width=16) (actual time=0.393..0.420 rows=435 loops=1)
+                                                     Group Key: gol.mac_id, gol.asist_oyuncu_id
+                                                     Batches: 1  Memory Usage: 61kB
+                                                     ->  Seq Scan on gol  (cost=0.00..11.81 rows=448 width=8) (actual time=0.015..0.055 rows=448 loops=1)
+                                                           Filter: (asist_oyuncu_id IS NOT NULL)
+                                                           Rows Removed by Filter: 233
+                       ->  Hash  (cost=16.59..16.59 rows=504 width=10) (actual time=2.519..2.520 rows=15120 loops=1)
+                             Buckets: 16384 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 778kB
+                             ->  Nested Loop  (cost=0.00..16.59 rows=504 width=10) (actual time=0.030..1.338 rows=15120 loops=1)
+                                   ->  Seq Scan on hafta h_1  (cost=0.00..1.51 rows=1 width=6) (actual time=0.024..0.027 rows=30 loops=1)
+                                         Filter: ((sezon_id = 1) AND ((durum)::text = 'TAMAMLANDI'::text))
+                                         Rows Removed by Filter: 4
+                                   ->  Seq Scan on oyuncu oy  (cost=0.00..10.04 rows=504 width=4) (actual time=0.001..0.018 rows=504 loops=30)
+   ->  GroupAggregate  (cost=124.37..124.41 rows=1 width=91) (actual time=42.468..42.488 rows=8 loops=1)
+         Group Key: ft.takim_id
+         Filter: (count(*) >= 3)
+         ->  Sort  (cost=124.37..124.37 rows=1 width=65) (actual time=42.457..42.462 rows=78 loops=1)
+               Sort Key: ft.takim_id, ((sc.puan3 - sg.puan3)) DESC
+               Sort Method: quicksort  Memory: 32kB
+               ->  Nested Loop  (cost=110.45..124.36 rows=1 width=65) (actual time=41.077..42.425 rows=78 loops=1)
+                     ->  Nested Loop  (cost=110.18..124.07 rows=1 width=58) (actual time=41.074..42.369 rows=78 loops=1)
+                           ->  Hash Join  (cost=109.90..123.78 rows=1 width=51) (actual time=41.067..42.302 rows=78 loops=1)
+                                 Hash Cond: ((sg.oyuncu_id = t.giren_oyuncu_id) AND (sg.hafta_no = sc.hafta_no))
+                                 Join Filter: (sc.puan3 > sg.puan3)
+                                 Rows Removed by Join Filter: 130
+                                 ->  CTE Scan on sonraki3 sg  (cost=0.00..10.08 rows=504 width=14) (actual time=29.944..30.453 rows=15120 loops=1)
+                                 ->  Hash  (cost=109.89..109.89 rows=1 width=43) (actual time=11.098..11.101 rows=208 loops=1)
+                                       Buckets: 1024  Batches: 1  Memory Usage: 25kB
+                                       ->  Hash Join  (cost=15.36..109.89 rows=1 width=43) (actual time=10.701..11.066 rows=208 loops=1)
+                                             Hash Cond: ((t.hafta_id = h.hafta_id) AND (t.cikan_oyuncu_id = sc.oyuncu_id))
+                                             ->  Nested Loop  (cost=1.00..92.84 rows=214 width=31) (actual time=0.034..0.347 rows=232 loops=1)
+                                                   ->  Nested Loop  (cost=0.57..74.85 rows=8 width=23) (actual time=0.026..0.054 rows=8 loops=1)
+                                                         ->  Index Only Scan using liguyeligi_pkey on liguyeligi lu  (cost=0.29..8.43 rows=8 width=4) (actual time=0.015..0.019 rows=8 loops=1)
+                                                               Index Cond: (lig_id = 20)
+                                                               Heap Fetches: 0
+                                                         ->  Index Scan using fantezitakim_pkey on fantezitakim ft  (cost=0.29..8.30 rows=1 width=19) (actual time=0.003..0.003 rows=1 loops=8)
+                                                               Index Cond: (takim_id = lu.takim_id)
+                                                   ->  Index Scan using ix_transfer_takim_hafta on transfer t  (cost=0.42..1.97 rows=28 width=16) (actual time=0.013..0.035 rows=29 loops=8)
+                                                         Index Cond: (takim_id = ft.takim_id)
+                                             ->  Hash  (cost=13.30..13.30 rows=71 width=20) (actual time=10.636..10.638 rows=14112 loops=1)
+                                                   Buckets: 16384 (originally 1024)  Batches: 1 (originally 1)  Memory Usage: 873kB
+                                                   ->  Hash Join  (cost=1.86..13.30 rows=71 width=20) (actual time=0.032..9.159 rows=14112 loops=1)
+                                                         Hash Cond: (sc.hafta_no = h.hafta_no)
+                                                         ->  CTE Scan on sonraki3 sc  (cost=0.00..10.08 rows=504 width=14) (actual time=0.000..7.407 rows=15120 loops=1)
+                                                         ->  Hash  (cost=1.51..1.51 rows=28 width=6) (actual time=0.024..0.025 rows=28 loops=1)
+                                                               Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                                                               ->  Seq Scan on hafta h  (cost=0.00..1.51 rows=28 width=6) (actual time=0.019..0.022 rows=28 loops=1)
+                                                                     Filter: ((hafta_no <= 28) AND (sezon_id = 1))
+                                                                     Rows Removed by Filter: 6
+                           ->  Index Scan using oyuncu_pkey on oyuncu oc  (cost=0.27..0.29 rows=1 width=19) (actual time=0.001..0.001 rows=1 loops=78)
+                                 Index Cond: (oyuncu_id = t.cikan_oyuncu_id)
+                     ->  Index Scan using oyuncu_pkey on oyuncu og  (cost=0.27..0.29 rows=1 width=19) (actual time=0.001..0.001 rows=1 loops=78)
+                           Index Cond: (oyuncu_id = t.giren_oyuncu_id)
+ Planning Time: 8.299 ms
+ Execution Time: 43.676 ms
+
+### S6 H2H puan durumu
+                                                                                                      QUERY PLAN                                                                                                      
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=3567.17..3567.77 rows=240 width=75) (actual time=158.777..163.162 rows=8 loops=1)
+   Sort Key: (rank() OVER (?))
+   Sort Method: quicksort  Memory: 25kB
+   ->  WindowAgg  (cost=3552.89..3557.69 rows=240 width=75) (actual time=158.766..163.155 rows=8 loops=1)
+         ->  Sort  (cost=3552.89..3553.49 rows=240 width=67) (actual time=158.759..163.144 rows=8 loops=1)
+               Sort Key: (sum("*SELECT* 1".lig_puani)) DESC, (sum("*SELECT* 1".attigi)) DESC
+               Sort Method: quicksort  Memory: 25kB
+               ->  Finalize GroupAggregate  (cost=3510.66..3543.40 rows=240 width=67) (actual time=158.721..163.138 rows=8 loops=1)
+                     Group Key: ft.takim_id
+                     ->  Gather Merge  (cost=3510.66..3537.50 rows=200 width=67) (actual time=158.699..163.126 rows=8 loops=1)
+                           Workers Planned: 2
+                           Workers Launched: 2
+                           ->  Partial GroupAggregate  (cost=2510.64..2514.39 rows=100 width=67) (actual time=0.355..0.375 rows=3 loops=3)
+                                 Group Key: ft.takim_id
+                                 ->  Sort  (cost=2510.64..2510.89 rows=100 width=25) (actual time=0.351..0.361 rows=80 loops=3)
+                                       Sort Key: ft.takim_id
+                                       Sort Method: quicksort  Memory: 37kB
+                                       Worker 0:  Sort Method: quicksort  Memory: 25kB
+                                       Worker 1:  Sort Method: quicksort  Memory: 25kB
+                                       ->  Nested Loop  (cost=1.42..2507.32 rows=100 width=25) (actual time=0.023..0.334 rows=80 loops=3)
+                                             ->  Parallel Append  (cost=1.14..2290.40 rows=100 width=10) (actual time=0.018..0.272 rows=80 loops=3)
+                                                   ->  Subquery Scan on "*SELECT* 1"  (cost=1.14..2289.90 rows=120 width=10) (actual time=0.016..0.290 rows=120 loops=1)
+                                                         ->  Nested Loop  (cost=1.14..2288.70 rows=120 width=10) (actual time=0.015..0.271 rows=120 loops=1)
+                                                               ->  Nested Loop  (cost=0.71..1317.35 rows=120 width=14) (actual time=0.011..0.144 rows=120 loops=1)
+                                                                     ->  Index Scan using ligmaci_pkey on ligmaci lm  (cost=0.29..217.17 rows=136 width=12) (actual time=0.006..0.015 rows=136 loops=1)
+                                                                           Index Cond: (lig_id = 1270)
+                                                                     ->  Index Scan using takimhaftapuani_pkey on takimhaftapuani pd  (cost=0.42..8.09 rows=1 width=10) (actual time=0.001..0.001 rows=1 loops=136)
+                                                                           Index Cond: ((takim_id = lm.dep_takim_id) AND (hafta_id = lm.hafta_id))
+                                                               ->  Index Scan using takimhaftapuani_pkey on takimhaftapuani pe  (cost=0.42..8.09 rows=1 width=10) (actual time=0.001..0.001 rows=1 loops=120)
+                                                                     Index Cond: ((takim_id = lm.ev_takim_id) AND (hafta_id = lm.hafta_id))
+                                                   ->  Subquery Scan on "*SELECT* 2"  (cost=1.14..2289.90 rows=120 width=10) (actual time=0.051..0.512 rows=120 loops=1)
+                                                         ->  Nested Loop  (cost=1.14..2288.70 rows=120 width=10) (actual time=0.050..0.505 rows=120 loops=1)
+                                                               ->  Nested Loop  (cost=0.71..1317.35 rows=120 width=18) (actual time=0.040..0.263 rows=120 loops=1)
+                                                                     ->  Index Scan using ligmaci_pkey on ligmaci lm_1  (cost=0.29..217.17 rows=136 width=12) (actual time=0.026..0.037 rows=136 loops=1)
+                                                                           Index Cond: (lig_id = 1270)
+                                                                     ->  Index Scan using takimhaftapuani_pkey on takimhaftapuani pd_1  (cost=0.42..8.09 rows=1 width=10) (actual time=0.001..0.001 rows=1 loops=136)
+                                                                           Index Cond: ((takim_id = lm_1.dep_takim_id) AND (hafta_id = lm_1.hafta_id))
+                                                               ->  Index Scan using takimhaftapuani_pkey on takimhaftapuani pe_1  (cost=0.42..8.09 rows=1 width=10) (actual time=0.002..0.002 rows=1 loops=120)
+                                                                     Index Cond: ((takim_id = lm_1.ev_takim_id) AND (hafta_id = lm_1.hafta_id))
+                                             ->  Index Scan using fantezitakim_pkey on fantezitakim ft  (cost=0.29..2.17 rows=1 width=19) (actual time=0.001..0.001 rows=1 loops=240)
+                                                   Index Cond: (takim_id = "*SELECT* 1".takim_id)
+ Planning Time: 0.676 ms
+ Execution Time: 163.305 ms
+
+### S7 90 dk basina gol katkisi            [ix_mackadrosu_oyuncu, ix_olay_oyuncu_tip]
+                                                                                     QUERY PLAN                                                                                     
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Incremental Sort  (cost=329.86..343.86 rows=148 width=85) (actual time=2.361..2.367 rows=15 loops=1)
+   Sort Key: x.mevki, x.sira
+   Presorted Key: x.mevki
+   Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
+   ->  Subquery Scan on x  (cost=329.80..337.20 rows=148 width=85) (actual time=2.279..2.357 rows=15 loops=1)
+         ->  WindowAgg  (cost=329.80..335.72 rows=148 width=121) (actual time=2.279..2.355 rows=15 loops=1)
+               Run Condition: (rank() OVER (?) <= 5)
+               ->  Sort  (cost=329.80..330.17 rows=148 width=89) (actual time=2.272..2.283 rows=205 loops=1)
+                     Sort Key: o.mevki, (((count("*SELECT* 1".tur))::numeric / (d.dakika)::numeric)) DESC
+                     Sort Method: quicksort  Memory: 44kB
+                     ->  HashAggregate  (cost=321.88..324.47 rows=148 width=89) (actual time=2.042..2.094 rows=205 loops=1)
+                           Group Key: o.oyuncu_id, k.kisa_ad, d.dakika
+                           Batches: 1  Memory Usage: 64kB
+                           ->  Hash Right Join  (cost=202.31..318.92 rows=148 width=65) (actual time=1.252..1.848 rows=973 loops=1)
+                                 Hash Cond: ("*SELECT* 1".oyuncu_id = o.oyuncu_id)
+                                 ->  Append  (cost=23.37..136.46 rows=542 width=36) (actual time=0.115..0.578 rows=1105 loops=1)
+                                       ->  Subquery Scan on "*SELECT* 1"  (cost=23.37..117.46 rows=94 width=36) (actual time=0.114..0.458 rows=657 loops=1)
+                                             ->  Hash Join  (cost=23.37..116.52 rows=94 width=36) (actual time=0.114..0.433 rows=657 loops=1)
+                                                   Hash Cond: ((ol.mac_id = g.mac_id) AND (ol.sira_no = g.sira_no))
+                                                   ->  Seq Scan on olay ol  (cost=0.00..89.58 rows=681 width=10) (actual time=0.007..0.251 rows=681 loops=1)
+                                                         Filter: ((olay_tipi)::text = 'GOL'::text)
+                                                         Rows Removed by Filter: 4085
+                                                   ->  Hash  (cost=13.51..13.51 rows=657 width=6) (actual time=0.103..0.104 rows=657 loops=1)
+                                                         Buckets: 1024  Batches: 1  Memory Usage: 33kB
+                                                         ->  Seq Scan on gol g  (cost=0.00..13.51 rows=657 width=6) (actual time=0.005..0.054 rows=657 loops=1)
+                                                               Filter: ((gol_tipi)::text <> 'KENDI_KALESINE'::text)
+                                                               Rows Removed by Filter: 24
+                                       ->  Subquery Scan on "*SELECT* 2"  (cost=0.00..16.29 rows=448 width=36) (actual time=0.005..0.080 rows=448 loops=1)
+                                             ->  Seq Scan on gol g_1  (cost=0.00..11.81 rows=448 width=36) (actual time=0.005..0.060 rows=448 loops=1)
+                                                   Filter: (asist_oyuncu_id IS NOT NULL)
+                                                   Rows Removed by Filter: 233
+                                 ->  Hash  (cost=177.22..177.22 rows=138 width=33) (actual time=1.135..1.137 rows=205 loops=1)
+                                       Buckets: 1024  Batches: 1  Memory Usage: 23kB
+                                       ->  Hash Join  (cost=164.28..177.22 rows=138 width=33) (actual time=1.020..1.111 rows=205 loops=1)
+                                             Hash Cond: (o.kulup_id = k.kulup_id)
+                                             ->  Hash Join  (cost=162.87..175.36 rows=138 width=34) (actual time=1.008..1.080 rows=205 loops=1)
+                                                   Hash Cond: (o.oyuncu_id = d.oyuncu_id)
+                                                   ->  Seq Scan on oyuncu o  (cost=0.00..11.30 rows=450 width=26) (actual time=0.005..0.043 rows=450 loops=1)
+                                                         Filter: (mevki <> 'KL'::bpchar)
+                                                         Rows Removed by Filter: 54
+                                                   ->  Hash  (cost=160.94..160.94 rows=155 width=12) (actual time=1.001..1.002 rows=223 loops=1)
+                                                         Buckets: 1024  Batches: 1  Memory Usage: 18kB
+                                                         ->  Subquery Scan on d  (cost=153.56..160.94 rows=155 width=12) (actual time=0.948..0.988 rows=223 loops=1)
+                                                               ->  HashAggregate  (cost=153.56..159.38 rows=155 width=12) (actual time=0.948..0.978 rows=223 loops=1)
+                                                                     Group Key: mackadrosu.oyuncu_id
+                                                                     Filter: (sum(mackadrosu.dakika) >= 900)
+                                                                     Batches: 1  Memory Usage: 73kB
+                                                                     Rows Removed by Filter: 243
+                                                                     ->  Seq Scan on mackadrosu  (cost=0.00..116.04 rows=7504 width=6) (actual time=0.004..0.233 rows=7504 loops=1)
+                                             ->  Hash  (cost=1.18..1.18 rows=18 width=7) (actual time=0.010..0.010 rows=18 loops=1)
+                                                   Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                                   ->  Seq Scan on kulup k  (cost=0.00..1.18 rows=18 width=7) (actual time=0.005..0.006 rows=18 loops=1)
+ Planning Time: 0.401 ms
+ Execution Time: 2.473 ms
+
+### S8 Fiyati yukselenler                  [ix_transfer_tarih]
+                                                                                           QUERY PLAN                                                                                           
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+ Incremental Sort  (cost=33048.05..37589.17 rows=29681 width=81) (actual time=98.605..98.612 rows=14 loops=1)
+   Sort Key: x.mevki, x.sira
+   Presorted Key: x.mevki
+   Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
+   ->  Subquery Scan on x  (cost=33027.12..36143.66 rows=29681 width=81) (actual time=98.474..98.598 rows=14 loops=1)
+         Filter: (x.artis > '0'::numeric)
+         Rows Removed by Filter: 212
+         ->  WindowAgg  (cost=33027.12..35030.61 rows=89044 width=85) (actual time=98.472..98.586 rows=226 loops=1)
+               Run Condition: (rank() OVER (?) <= 5)
+               InitPlan 1 (returns $0)
+                 ->  Aggregate  (cost=1956.20..1956.21 rows=1 width=4) (actual time=7.189..7.190 rows=1 loops=1)
+                       ->  Seq Scan on oyuncufiyatgecmisi  (cost=0.00..1686.56 rows=107856 width=4) (actual time=0.002..3.412 rows=107856 loops=1)
+               InitPlan 2 (returns $1)
+                 ->  Aggregate  (cost=1956.20..1956.21 rows=1 width=4) (actual time=7.493..7.494 rows=1 loops=1)
+                       ->  Seq Scan on oyuncufiyatgecmisi oyuncufiyatgecmisi_1  (cost=0.00..1686.56 rows=107856 width=4) (actual time=0.008..3.556 rows=107856 loops=1)
+               ->  Sort  (cost=29114.70..29337.31 rows=89044 width=77) (actual time=98.455..98.471 rows=504 loops=1)
+                     Sort Key: o.mevki, ((o.guncel_fiyat - eski.fiyat)) DESC
+                     Sort Method: quicksort  Memory: 64kB
+                     ->  GroupAggregate  (cost=15609.69..17835.79 rows=89044 width=77) (actual time=87.422..98.245 rows=504 loops=1)
+                           Group Key: o.oyuncu_id, k.kisa_ad, eski.fiyat
+                           ->  Sort  (cost=15609.69..15832.30 rows=89044 width=41) (actual time=87.409..91.451 rows=36942 loops=1)
+                                 Sort Key: o.oyuncu_id, k.kisa_ad, eski.fiyat, t.takim_id
+                                 Sort Method: quicksort  Memory: 3653kB
+                                 ->  Hash Join  (cost=2250.31..5548.78 rows=89044 width=41) (actual time=19.344..33.857 rows=36942 loops=1)
+                                       Hash Cond: (o.oyuncu_id = eski.oyuncu_id)
+                                       ->  Hash Join  (cost=18.17..3080.93 rows=89044 width=35) (actual time=7.736..18.525 rows=36942 loops=1)
+                                             Hash Cond: (o.kulup_id = k.kulup_id)
+                                             ->  Hash Right Join  (cost=16.77..2790.74 rows=89044 width=36) (actual time=7.711..15.102 rows=36942 loops=1)
+                                                   Hash Cond: (t.giren_oyuncu_id = o.oyuncu_id)
+                                                   ->  Index Scan using ix_transfer_tarih on transfer t  (cost=0.42..2538.70 rows=89044 width=8) (actual time=7.561..10.272 rows=36936 loops=1)
+                                                         Index Cond: (tarih > ($1 - 28))
+                                                   ->  Hash  (cost=10.04..10.04 rows=504 width=32) (actual time=0.144..0.145 rows=504 loops=1)
+                                                         Buckets: 1024  Batches: 1  Memory Usage: 41kB
+                                                         ->  Seq Scan on oyuncu o  (cost=0.00..10.04 rows=504 width=32) (actual time=0.006..0.068 rows=504 loops=1)
+                                             ->  Hash  (cost=1.18..1.18 rows=18 width=7) (actual time=0.020..0.021 rows=18 loops=1)
+                                                   Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                                   ->  Seq Scan on kulup k  (cost=0.00..1.18 rows=18 width=7) (actual time=0.013..0.015 rows=18 loops=1)
+                                       ->  Hash  (cost=2225.84..2225.84 rows=504 width=10) (actual time=11.600..11.600 rows=504 loops=1)
+                                             Buckets: 1024  Batches: 1  Memory Usage: 30kB
+                                             ->  Seq Scan on oyuncufiyatgecmisi eski  (cost=0.00..2225.84 rows=504 width=10) (actual time=10.818..11.553 rows=504 loops=1)
+                                                   Filter: (tarih = ($0 - 28))
+                                                   Rows Removed by Filter: 107352
+ Planning Time: 0.654 ms
+ Execution Time: 99.092 ms
+
+### U1 Haftanin en iyi 10 takimi           [ix_thp_hafta_puan]
+                                                                        QUERY PLAN                                                                         
+-----------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=2.23..11.39 rows=10 width=17) (actual time=0.059..1.580 rows=10 loops=1)
+   InitPlan 1 (returns $0)
+     ->  Seq Scan on hafta  (cost=0.00..1.51 rows=1 width=4) (actual time=0.007..0.008 rows=1 loops=1)
+           Filter: ((sezon_id = 1) AND (hafta_no = 30))
+           Rows Removed by Filter: 33
+   ->  Nested Loop  (cost=0.72..9164.29 rows=10000 width=17) (actual time=0.058..1.577 rows=10 loops=1)
+         ->  Index Scan using ix_thp_hafta_puan on takimhaftapuani thp  (cost=0.42..6699.15 rows=10000 width=6) (actual time=0.052..0.059 rows=10 loops=1)
+               Index Cond: (hafta_id = $0)
+         ->  Memoize  (cost=0.30..0.36 rows=1 width=19) (actual time=0.151..0.151 rows=1 loops=10)
+               Cache Key: thp.takim_id
+               Cache Mode: logical
+               Hits: 0  Misses: 10  Evictions: 0  Overflows: 0  Memory Usage: 2kB
+               ->  Index Scan using fantezitakim_pkey on fantezitakim ft  (cost=0.29..0.35 rows=1 width=19) (actual time=0.151..0.151 rows=1 loops=10)
+                     Index Cond: (takim_id = thp.takim_id)
+ Planning Time: 0.219 ms
+ Execution Time: 1.623 ms
+
+### U2 Takimin transfer gecmisi            [ix_transfer_takim_hafta]
+                                                                     QUERY PLAN                                                                     
+----------------------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=136.95..137.02 rows=27 width=44) (actual time=0.245..0.246 rows=39 loops=1)
+   Sort Key: t.transfer_id
+   Sort Method: quicksort  Memory: 27kB
+   ->  Hash Join  (cost=37.31..136.31 rows=27 width=44) (actual time=0.187..0.227 rows=39 loops=1)
+         Hash Cond: (t.giren_oyuncu_id = g.oyuncu_id)
+         ->  Hash Join  (cost=20.97..119.89 rows=27 width=33) (actual time=0.075..0.110 rows=39 loops=1)
+               Hash Cond: (t.cikan_oyuncu_id = c.oyuncu_id)
+               ->  Bitmap Heap Scan on transfer t  (cost=4.63..103.48 rows=27 width=22) (actual time=0.014..0.044 rows=39 loops=1)
+                     Recheck Cond: (takim_id = 1)
+                     Heap Blocks: exact=38
+                     ->  Bitmap Index Scan on ix_transfer_takim_hafta  (cost=0.00..4.62 rows=27 width=0) (actual time=0.009..0.009 rows=39 loops=1)
+                           Index Cond: (takim_id = 1)
+               ->  Hash  (cost=10.04..10.04 rows=504 width=19) (actual time=0.057..0.057 rows=504 loops=1)
+                     Buckets: 1024  Batches: 1  Memory Usage: 35kB
+                     ->  Seq Scan on oyuncu c  (cost=0.00..10.04 rows=504 width=19) (actual time=0.003..0.024 rows=504 loops=1)
+         ->  Hash  (cost=10.04..10.04 rows=504 width=19) (actual time=0.104..0.104 rows=504 loops=1)
+               Buckets: 1024  Batches: 1  Memory Usage: 35kB
+               ->  Seq Scan on oyuncu g  (cost=0.00..10.04 rows=504 width=19) (actual time=0.008..0.065 rows=504 loops=1)
+ Planning Time: 0.236 ms
+ Execution Time: 0.282 ms
+
+### U3 Takimin ligleri                     [ix_liguyeligi_takim]
+                                                            QUERY PLAN                                                            
+----------------------------------------------------------------------------------------------------------------------------------
+ Nested Loop  (cost=4.60..51.91 rows=4 width=35) (actual time=0.008..0.015 rows=4 loops=1)
+   ->  Bitmap Heap Scan on liguyeligi lu  (cost=4.32..18.71 rows=4 width=4) (actual time=0.005..0.008 rows=4 loops=1)
+         Recheck Cond: (takim_id = 1)
+         Heap Blocks: exact=4
+         ->  Bitmap Index Scan on ix_liguyeligi_takim  (cost=0.00..4.32 rows=4 width=0) (actual time=0.004..0.004 rows=4 loops=1)
+               Index Cond: (takim_id = 1)
+   ->  Index Scan using lig_pkey on lig l  (cost=0.28..8.30 rows=1 width=35) (actual time=0.001..0.001 rows=1 loops=4)
+         Index Cond: (lig_id = lu.lig_id)
+ Planning Time: 0.119 ms
+ Execution Time: 0.027 ms
+
+### U4 Oyuncu detayi: olaylar ve dakikalar [ix_olay_oyuncu_tip, ix_mackadrosu_oyuncu]
+                                                                    QUERY PLAN                                                                     
+---------------------------------------------------------------------------------------------------------------------------------------------------
+ Result  (cost=40.10..40.11 rows=1 width=24) (actual time=0.068..0.069 rows=1 loops=1)
+   InitPlan 1 (returns $0)
+     ->  Aggregate  (cost=31.46..31.47 rows=1 width=8) (actual time=0.041..0.041 rows=1 loops=1)
+           ->  Bitmap Heap Scan on mackadrosu  (cost=4.38..31.43 rows=12 width=2) (actual time=0.025..0.038 rows=20 loops=1)
+                 Recheck Cond: (oyuncu_id = 100)
+                 Heap Blocks: exact=20
+                 ->  Bitmap Index Scan on ix_mackadrosu_oyuncu  (cost=0.00..4.37 rows=12 width=0) (actual time=0.022..0.022 rows=20 loops=1)
+                       Index Cond: (oyuncu_id = 100)
+   InitPlan 2 (returns $1)
+     ->  Aggregate  (cost=4.30..4.31 rows=1 width=8) (actual time=0.022..0.022 rows=1 loops=1)
+           ->  Index Only Scan using ix_olay_oyuncu_tip on olay  (cost=0.28..4.30 rows=1 width=0) (actual time=0.021..0.021 rows=0 loops=1)
+                 Index Cond: ((oyuncu_id = 100) AND (olay_tipi = 'GOL'::text))
+                 Heap Fetches: 0
+   InitPlan 3 (returns $2)
+     ->  Aggregate  (cost=4.30..4.31 rows=1 width=8) (actual time=0.004..0.004 rows=1 loops=1)
+           ->  Index Only Scan using ix_olay_oyuncu_tip on olay olay_1  (cost=0.28..4.30 rows=1 width=0) (actual time=0.003..0.003 rows=2 loops=1)
+                 Index Cond: ((oyuncu_id = 100) AND (olay_tipi = 'KART'::text))
+                 Heap Fetches: 0
+ Planning Time: 0.093 ms
+ Execution Time: 0.089 ms
+
+### U5 Gece guncellemesi: gunluk net talep [ix_transfer_tarih]
+                                                                       QUERY PLAN                                                                       
+--------------------------------------------------------------------------------------------------------------------------------------------------------
+ HashAggregate  (cost=61.80..63.80 rows=200 width=12) (actual time=0.359..0.378 rows=342 loops=1)
+   Group Key: transfer.giren_oyuncu_id
+   Batches: 1  Memory Usage: 77kB
+   ->  Append  (cost=0.42..55.08 rows=1344 width=8) (actual time=0.024..0.208 rows=1682 loops=1)
+         ->  Index Scan using ix_transfer_tarih on transfer  (cost=0.42..24.18 rows=672 width=8) (actual time=0.024..0.089 rows=841 loops=1)
+               Index Cond: (tarih = '2026-11-29'::date)
+         ->  Index Scan using ix_transfer_tarih on transfer transfer_1  (cost=0.42..24.18 rows=672 width=8) (actual time=0.002..0.063 rows=841 loops=1)
+               Index Cond: (tarih = '2026-11-29'::date)
+ Planning Time: 0.079 ms
+ Execution Time: 0.402 ms
+

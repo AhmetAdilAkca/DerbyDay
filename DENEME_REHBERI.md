@@ -1,111 +1,125 @@
-# DerbyDay – Deneme Rehberi
+# DerbyDay – Deneme Rehberi (demo senaryosu)
 
-Uygulamayı başlatmak için `app\calistir.bat` dosyasına çift tıkla, sonra tarayıcıda **http://localhost:8080** adresini aç.
-Bütün hazır hesapların şifresi `derby123`.
+Uygulamayı `app\calistir.bat` ile başlatın, tarayıcıda **http://localhost:8080** adresini açın.
+Bütün hazır hesapların şifresi `derby123`. Kurulum için README'ye bakın.
 
-Her satırda yapılacak işlem ve **beklenen sonuç** var. Kutuları işaretleyerek ilerle.
-**❌ ile başlayanlar bilerek yapılan hatalı denemeler:** bu işlemlerin reddedilmesi ve verinin değişmemesi gerekiyor (ROLLBACK).
+Her satırda yapılacak işlem ve **beklenen sonuç** var. **❌ ile başlayanlar bilerek yapılan hatalı denemelerdir:** işlemin
+reddedilmesi ve verinin değişmemesi (ROLLBACK) beklenir.
 
-> Bu denemeler veriyi değiştirir (örneğin 31. hafta kapanır). Asıl demodan önce veritabanını baştan kurmak için en alttaki "Baştan kurma" bölümüne bak.
+> Bu adımlar veriyi değiştirir (ör. 31. hafta kapanır). Asıl demodan önce veritabanını baştan kurmak için en alttaki
+> "Baştan kurma" bölümüne bakın. Demo 4 Aralık 2026 18:00'den sonraysa önce 6. bölümdeki ilk adımla 31. haftanın
+> kapanışını ileri alın.
 
 ---
 
-## 1. Giriş ve kayıt
+## 1. Giriş ve kayıt (dd_giris rolü)
 
-- [ ] Yanlış şifreyle `demo1` girişi → "Kullanıcı adı ya da şifre hatalı."
-- [ ] Sağdaki formdan yeni hesap aç (ör. `deneme1`, taraftarı olduğun kulüp seç) → "Hesabınız oluşturuldu"
+- [ ] ❌ Yanlış şifreyle `demo1` girişi → "Kullanıcı adı ya da şifre hatalı."
+- [ ] Sağdaki formdan yeni hesap açın (ör. `deneme1`, taraftarı olduğunuz kulübü seçin) → "Hesabınız oluşturuldu, giriş yapabilirsiniz."
 - [ ] ❌ Aynı kullanıcı adıyla ikinci kez kayıt → "Bu kullanıcı adı zaten alınmış."
-- [ ] `deneme1` ile giriş → takımı olmadığı için **kadro kurma** ekranı açılır
+- [ ] `deneme1` ile giriş → takımı olmadığı için **kadro kurma** ekranı açılır. Sağ üstte bağlı olunan veritabanı rolü (`dd_kullanici`) yazar.
 
 ## 2. Kadro kurma (transaction 1) – `deneme1`
 
-- [ ] 15 oyuncu seçerken sağ paneldeki sayaçlar ve kalan bütçe canlı değişir
-- [ ] Bir kulüpten 4 oyuncu seç → uyarı çıkar, "Takımı kur" düğmesi kapanır
-- [ ] Geçerli 15 oyuncuyla takımı kur → "Takımınız kuruldu; genel lige ve kulüp liginize katıldınız."
-- [ ] **Liglerim:** "Genel Lig 2026" ve seçtiğin kulübün taraftar ligi listede (kural 10)
+- [ ] 15 oyuncu seçerken sağ paneldeki sayaçlar ve kalan bütçe canlı değişir.
+- [ ] Bir kulüpten 4 oyuncu seçin → uyarı çıkar, "Takımı kur" düğmesi kapanır (aynı denetim sunucuda da transaction içinde yapılır).
+- [ ] Bir kulüpten **tam 3** oyuncu içeren geçerli 15 kişilik kadroyu kurun → "Takımınız kuruldu; genel lige ve kulüp liginize katıldınız."
+- [ ] **Liglerim:** "Genel Lig 2026" ve seçtiğiniz kulübün taraftar ligi listede (kural 10).
 
 ## 3. İlk 11 ve kaptan (transaction 2) – `demo1`
 
-- [ ] Takımım: altta diziliş yazısı (ör. 1-4-4-2 ✓ geçerli)
-- [ ] Farklı bir dizilişle (ör. 1-3-5-2) yeni bir kaptan seç, kaydet → "İlk 11 ve kaptan kaydedildi."
-- [ ] ❌ İkinci kaleciyi de ilk 11'e al (2 kaleci) → "Geçersiz diziliş … (kural 5)"
-- [ ] ❌ Yedekteki bir oyuncuyu kaptan yap → "Kaptan ilk 11'den seçilmeli (kural 6)."
+- [ ] Takımım: altta diziliş yazısı (ör. 1-4-3-3 ✓ geçerli).
+- [ ] Farklı bir dizilişle (ör. 1-3-5-2) yeni bir kaptan seçip kaydedin → "İlk 11 ve kaptan kaydedildi."
+- [ ] ❌ İkinci kaleciyi de ilk 11'e alın → "Geçersiz diziliş … (kural 5)."
+- [ ] ❌ Yedekteki bir oyuncuyu kaptan yapın → "Kaptan ilk 11'den seçilmeli (kural 6)."
 
-## 4. Transfer (transaction 3) – `demo1`
+## 4. Transfer (transaction 3)
 
-- [ ] Transfer Pazarı: mevki = DF, sırala = form → liste değişir
-- [ ] Bir oyuncunun adına tıkla → oyuncu detayı, fiyat grafiği, haftalık puanlar
-- [ ] Ucuz bir defansı, kadrondaki bir defansın yerine al → "Transfer tamamlandı"; üstteki bakiye ve hak değişir, transfer geçmişinde görünür
-- [ ] Hakkın 0'ken bir transfer daha yap → "… 4 puan düşülecek" (kural 8)
-- [ ] ❌ Mevki = DF, sırala = "Fiyat (pahalı)" ile en pahalı defansı almayı dene → "Bakiye yetersiz … (kural 4)"; bakiye ve transfer hakkı **değişmez**
-- [ ] ❌ Aynı kulüpten 4. oyuncuyu almayı dene → "… 3'ten fazla oyuncu olamaz (kural 3)"
+Transfer o günün fiyatıyla yapılır (kural 9). Uygulama açılışta bitmiş günlerin gece fiyat güncellemesini kendiliğinden
+yapar; yapılmamışsa (zamanlayıcı kapalıysa) transfer "Bugünün oyuncu fiyatları henüz yazılmamış …" der: yönetici
+Hafta Yönetimi'nde **Bekleyen tüm geceleri işle**'ye basar.
+
+- [ ] `deneme1` → Transfer Pazarı: mevki = DF, kulüp = Galatasaray, sırala = form → liste değişir. Bir oyuncunun adına tıklayın → oyuncu detayı, fiyat grafiği, haftalık puanlar.
+- [ ] `deneme1` ucuz bir defansı kadrosundaki bir defansın yerine alır → "Transfer tamamlandı; ücretsiz hakkınız olmadığı için bu haftanın puanından 4 puan düşülecek." (yeni takımın ücretsiz hakkı 0; hak her transfer kilidinde +1 eklenir). Bakiye değişir, geçmişte görünür.
+- [ ] ❌ `deneme1`, 3 oyuncusu olan kulüpten, o kulüpten olmayan bir oyuncunun yerine 4. oyuncuyu almayı dener → "… kulübünden 3'ten fazla oyuncu olamaz (kural 3)."
+- [ ] ❌ `demo1` (bakiye 0,1): mevki = FV, sırala = "Fiyat (pahalı)" ile en pahalı forveti en ucuz forvetinin yerine almayı dener → "Bakiye yetersiz: bakiye negatif olamaz (kural 4)."; bakiye ve transfer hakkı **değişmez**.
 
 ## 5. Ligler (transaction 4 ve 5)
 
-- [ ] `demo1` → Liglerim → "Kampüs Ligi" → sıralama ve **sıra değişimi** sütunu (S1) ile kötü transferler tablosu (S5)
-- [ ] `demo1` → "TOBB H2H Ligi" → H2H puan durumu ve fikstür sonuçları
-- [ ] `demo1` → yeni özel lig kur (biçim **H2H**) → davet kodu mesajda görünür
-- [ ] ❌ Lig sayfasında "H2H fikstürünü oluştur" (tek takım varken) → "takım sayısı çift olmalı"
-- [ ] Çıkış yap, `deneme1` ile gir → Liglerim → davet koduyla katıl
-- [ ] `demo1` ile gir → aynı ligde "H2H fikstürünü oluştur" → "Fikstür oluşturuldu: … eşleşme"
-- [ ] ❌ `deneme1` ile o ligden ayrıl → "H2H fikstürü oluşturulmuş ligden ayrılamazsınız (kural 11)"
-      (Bu ret COMMIT anında ertelenmiş yabancı anahtardan geliyor: DEFERRABLE FK)
-- [ ] ❌ Genel ligden ayrılmayı dene → "Yalnızca özel liglerden ayrılabilirsiniz"
+- [ ] `demo1` → Liglerim → "Kampüs Ligi" → sıralama ve **sıra değişimi** (S1) ile kötü transferler tablosu (S5).
+- [ ] `demo1` → "TOBB H2H Ligi" → H2H puan durumu ve fikstür sonuçları; Liglerim'deki "Sıram" H2H puan durumundaki sıradır.
+- [ ] `demo1` → yeni özel lig kurun (biçim **H2H**) → "Lig kuruldu. Davet kodu: …"
+- [ ] ❌ Lig sayfasında "H2H fikstürünü oluştur" (tek takım varken) → "H2H liginde takım sayısı çift olmalı; şu an 1 (kural 11)."
+- [ ] `deneme1` ile girin → Liglerim → davet koduyla katılın → "… ligine katıldınız."
+- [ ] `demo1` ile girin → aynı ligde "H2H fikstürünü oluştur" → "Fikstür oluşturuldu: … eşleşme. Artık lige katılınamaz ve ligden ayrılınamaz."
+- [ ] ❌ `deneme1` o ligden ayrılmayı dener → "H2H fikstürü oluşturulmuş ligden ayrılamazsınız (kural 11)." (Ret COMMIT anında ertelenmiş yabancı anahtardan gelir: DEFERRABLE FK.)
+- [ ] ❌ Genel ligden ayrılmayı deneyin → "Yalnızca özel liglerden ayrılabilirsiniz …"
 
 ## 6. Haftanın yaşam döngüsü (transaction 6, 7, 8, 9)
 
-Bu sırayla yap:
+Bu sırayla yapın:
 
-- [ ] `editor` → Maç Merkezi: 31. hafta seçiliyken ❌ "Sonucu gir" → "… transferleri kilitlendikten sonra girilir"
-- [ ] `yonetici` → Hafta Yönetimi → **Transferleri kilitle** → "31. hafta kilitlendi: 10001 takıma transfer hakkı eklendi, … kadro 32. haftaya kopyalandı."
-      Tabloda 31 KILITLI, 32 ACIK olur.
-- [ ] ❌ `yonetici` → 31. haftayı kapat → "9 maçın sonucu girilmemiş …"
-- [ ] `editor` → Maç Merkezi (31. hafta) → bir maçta ❌ **Hatalı skorla dene** → "Gol olayı sayısı skorla tutmuyor … ROLLBACK"; maç hâlâ PLANLANDI, olay sayısı 0
-- [ ] Aynı maçta **Sonucu gir (simüle et)** → skor yazılır; skora tıklayınca olaylar ve maç kadrosu görünür
-- [ ] Bir maçı **Ertele** → ERTELENDI
-- [ ] **Haftayı simüle et** → kalan maçlar girilir
-- [ ] (İsteğe bağlı) Bir maçta **Sonucu sil** → olaylar silinir, maç PLANLANDI'ya döner; sonra tekrar gir
+- [ ] (Gerekirse) `yonetici` → Hafta Yönetimi → 31. haftanın transfer kapanışını ileri bir tarihe çekip **Değiştir**.
+- [ ] ❌ `editor` → Maç Merkezi (31. hafta) → **Simüle et** → "Maç sonucu, haftanın transferleri kilitlendikten sonra girilir (hafta durumu: ACIK)."
+- [ ] `yonetici` → **Transferleri kilitle** → "31. hafta kilitlendi: … takıma transfer hakkı eklendi, … kadro 32. haftaya kopyalandı." Tabloda 31 KILITLI, 32 ACIK olur.
+- [ ] ❌ `yonetici` → 31. haftayı kapat → "9 maçın sonucu girilmemiş ve ertelenmemiş; hafta kapatılamaz."
+- [ ] `editor` → Maç Merkezi → bir maçta ❌ **Hatalı skorla dene** → "Gol olayı sayısı skorla tutmuyor … Tüm maç kaydı geri alındı (ROLLBACK)."; maç hâlâ PLANLANDI, olay sayısı 0.
+- [ ] `editor` → bir maçta **Elle gir**: ev skorunu 1 yapın, olay eklemeden kaydedin → ❌ "Gol olayı sayısı skorla tutmuyor …"; form girilen değerlerle geri gelir. "+ Olay ekle" ile golü (atan + asist) ekleyip kaydedin → "Maç sonucu, kadrosu ve olayları tek transaction'da kaydedildi: 1 - 0". Skora tıklayınca olaylar ve maç kadrosu görünür.
+- [ ] ❌ Elle girişte kadrosunda olmayan (dakikası boş) bir oyuncuya kart girin → "Maç kadrosunda olmayan oyuncuya olay girildi; işlem geri alındı."
+- [ ] Bir maçı **Ertele** → ERTELENDI. Veri Yönetimi → **Fikstür** → 31. hafta → ertelenen maça yeni tarih verip **Yeniden planla** → "Ertelenen maç yeniden planlandı; turunu (haftasını) korur." Sonra Maç Merkezi'nden tekrar ertelenebilir.
+- [ ] ❌ Fikstür → 31. haftaya o hafta zaten oynayan bir kulüple maç eklemeyi deneyin → "… bu hafta zaten bir maç yapıyor; bir kulüp haftada tek maç yapar."
+- [ ] Maç Merkezi → **Haftayı simüle et** → kalan maçlar girilir.
+- [ ] (İsteğe bağlı) Bir maçta **Sonucu sil** → olaylar silinir, maç PLANLANDI'ya döner; sonra tekrar girin.
 - [ ] `yonetici` → 31. haftayı kapat → "31. hafta kapandı: … takımın puanı hesaplandı."
-- [ ] ❌ `editor` → kapanmış 31. haftada "Sonucu sil" → "kapanmış hafta değiştirilemez (kural 12)"
-- [ ] `yonetici` → **Fiyat güncellemesini çalıştır** → "30.11.2026 gecesi: … oyuncunun fiyatı değişti …"
-      Her basış bir geceyi işler; verideki son fiyat günü 30 Kasım olduğu için kaçırılan geceler sırayla işlenir.
-      Üstteki "Son fiyat günü" yazısı her basışta bir gün ilerler.
-- [ ] ❌ Bugüne yetişince bir kez daha bas → "Bugünün (…) güncellemesi zaten yapılmış"
-- [ ] `demo1` → Puanlarım → 31. hafta: oyuncu bazında puan dökümü, kaptan ×2, yedekler soluk
+- [ ] ❌ `editor` → kapanmış 31. haftada **Sonucu sil** → "Kapanmış haftanın sonuçları silinemez (kural 12)."
+- [ ] `yonetici` → Hafta Yönetimi → gece fiyat güncellemesi kutusu: fiyatı yazılmış son gün bugündür; **Bir geceyi işle** → "İşlenecek gece yok … bugünün gecesi gün bitince işlenir." (Geceleri tek tek göstermek için uygulamayı `calistir.bat --derbyday.zamanlayici.fiyat=false` ile başlatın; o zaman her basış bir geceyi işler: "… gecesi: … oyuncunun fiyatı değişti …")
+- [ ] `demo1` → Puanlarım → 31. hafta: her oyuncu için olay sayısı ve parantez içinde o olaydan gelen puan; kaptan ×2, yedekler soluk.
 
-## 7. Diğer yönetim ve veri ekranları
+## 7. İki eşzamanlı oturum: transfer kilidi ile süren transfer
 
-- [ ] `yonetici` → Puan Kuralları → ❌ bir kuralı değiştir → "Sezon başladı; … (kural 12)"
-- [ ] `yonetici` → Kullanıcılar → `deneme1` ara, hesap türünü ANALIST yap (yeniden girişte geçerli)
-- [ ] `editor` → Veri Yönetimi → yeni oyuncu ekle (başlangıç fiyatı 5.0) → listede görünür → Sil → silinir
-- [ ] ❌ `editor` → geçmişi olan bir oyuncuyu Sil → "bağlı kayıtlar olduğu için silinemez (ON DELETE RESTRICT …)"
+Ara raporda söz verilen eşzamanlılık gösterimi. Transfer ve ilk 11 kaydı önce kendi takım satırını kilitler; transfer
+kilidi tüm takım satırlarını kilitlediği için süren bir transferi bekler, kilitlenme (deadlock) olmaz.
 
-## 8. Raporlar ve indeksler (demoda gösterilecek kısım)
-
-- [ ] `analist` → Raporlar → S1…S8 sekmeleri, her biri sonuç verir; altta "SQL" açılınca sorgu görünür
-- [ ] S2 → **EXPLAIN ANALYZE** → planda `Bitmap Index Scan on ix_kadro_hafta_oyuncu`
-- [ ] `analist` ile Takımım adresine git (`/takim`) → 403 (menü kapalı)
-- [ ] SQL Shell'de indeks karşılaştırması:
+- [ ] `demo1` ile Transfer Pazarı'nı açık bırakın (31. hafta formu).
+- [ ] SQL Shell'de (postgres kullanıcısıyla, `\c derbyday`) demo1'in süren bir transferini taklit edin:
       ```
-      \cd 'C:/Users/aadil/Desktop/BIL372/derbyday/db'
+      BEGIN;
+      SELECT takim_id FROM FanteziTakim WHERE takim_id = 1 FOR UPDATE;
+      ```
+- [ ] `yonetici` → **Transferleri kilitle** → sayfa bekler (kilit demo1'in takım satırını bekliyor).
+- [ ] SQL Shell'de `COMMIT;` → yönetici sayfası hemen "31. hafta kilitlendi …" der.
+- [ ] `demo1`'in açık kalan 31. hafta formundan transfer yapmayı deneyin → ❌ "İşlem yaptığınız haftanın transferleri kilitlendi; işlem geri alındı (ROLLBACK). Şu an 32. haftanın transfer dönemi açık, sayfayı yenileyin." (Transfer sessizce sonraki haftaya yazılmaz.)
+
+## 8. Diğer yönetim ve veri ekranları
+
+- [ ] ❌ `yonetici` → Kurallar ve mevkiler → Puan kuralları: bir kuralı değiştirin → "Sezon başladı; puan kuralları yalnızca sezon başlamadan değiştirilebilir (kural 12)."
+- [ ] ❌ `yonetici` → Oyuncu mevkileri: bir oyuncunun mevkiini değiştirin → "Sezon başladı; oyuncu mevkileri sezon içinde değiştirilmez (kural 12)."
+- [ ] `yonetici` → Kullanıcılar → `deneme1` arayın, hesap türünü ANALIST yapın (yeniden girişte geçerli).
+- [ ] `editor` → Veri Yönetimi → yeni oyuncu ekleyin (başlangıç fiyatı 5.0) → listede görünür → Sil → silinir. "Serbest oyuncular" bağlantısı kulübü olmayanları listeler.
+- [ ] ❌ `editor` → geçmişi olan bir oyuncuyu Sil → "Bu kayda bağlı kayıtlar olduğu için silinemez (ON DELETE RESTRICT: …)."
+
+## 9. Raporlar ve indeksler (demoda gösterilecek kısım)
+
+- [ ] `analist` → Raporlar → S1…S8 ve indeks deneyi sorguları U1…U5; her biri sonuç verir, altta "SQL" açılınca sorgu görünür.
+- [ ] S2 → **İndeks etkisi: indeksli / indekssiz** → iki plan yan yana: indekssizde `Parallel Seq Scan on kadrosecimi`, indekslide `Bitmap Index Scan on ix_kadro_hafta_oyuncu`; tahmini maliyet ve gerçek süre oranı tabloda.
+- [ ] U1 → **İndeks etkisi** → indeksli planda `Index Scan using ix_thp_hafta_puan`: ilk 10 satır indeksten sıralı okunur; maliyet yüzlerce kat düşer.
+- [ ] `analist` ile `/takim` adresine gidin → 403 "Erişim yok" (menü kapalı). `%79onetici/haftalar` gibi kodlanmış adresler de 403 döner.
+- [ ] SQL Shell'de gerçek indeks karşılaştırması (uygulama kapalıyken; indeksler bir transaction içinde silinip ROLLBACK ile geri gelir):
+      ```
+      \cd '<PROJE>/db'
       \o explain_sonuc.txt
       \i 07_explain.sql
       \o
       ```
-      `db\explain_sonuc.txt` içinde her sorgu iki kez var (İNDEKSSİZ / İNDEKSLİ); `Execution Time` değerlerini karşılaştır.
+      `db\explain_sonuc.txt` içinde her sorgu iki kez var (İNDEKSSİZ / İNDEKSLİ); `Execution Time` değerlerini karşılaştırın.
 
-## 9. Rapor için ekran görüntüleri
+## 10. Testler
 
-Görüntüleri `rapor\sekiller\` klasörüne şu adlarla koyarsan rapora kendiliğinden yerleşir (yeniden derlemek yeterli):
-
-| Dosya adı | Ne çekilecek |
-|---|---|
-| `ekran_takim.png` | `demo1` Takımım: ilk 11 ve kaptan tablosu |
-| `ekran_mac_merkezi.png` | Maç Merkezi: "Hatalı skorla dene" sonrası kırmızı ROLLBACK mesajı |
-| `ekran_rapor.png` | Raporlar: S2 sonucu ve EXPLAIN ANALYZE planı |
+- [ ] Uygulama kapalıyken `app\test_calistir.bat` → "Tests run: 57, Failures: 0, Errors: 0" ve "TÜM TESTLER GEÇTİ".
 
 ## Baştan kurma (demodan önce)
 
+Uygulama açıksa önce `calistir.bat` penceresini kapatın (Ctrl+C); yoksa `DROP DATABASE` "başka oturumlar bağlı" hatası verir.
 SQL Shell'de `postgres` veritabanına bağlıyken:
 
 ```
@@ -113,17 +127,15 @@ DROP DATABASE derbyday;
 CREATE DATABASE derbyday ENCODING 'UTF8' TEMPLATE template0;
 \c derbyday
 \encoding UTF8
-\cd 'C:/Users/aadil/Desktop/BIL372/derbyday/db'
+\cd '<PROJE>/db'
 \i 01_schema.sql
 \i 02_seed_rules.sql
 \i 03_views.sql
-\cd ../datagen
+\cd '<PROJE>/datagen'
 \i load.sql
-\cd ../db
+\cd '<PROJE>/db'
 \i 04_roles.sql
 \i 05_indexes.sql
 ```
 
-CSV dosyaları zaten `datagen\csv` klasöründe olduğu için `generate.py`'yi yeniden çalıştırmaya gerek yok. Uygulama açıksa önce `calistir.bat` penceresini kapat (Ctrl+C), yoksa `DROP DATABASE` "başka oturumlar bağlı" hatası verir.
-
-**Demo tarihi notu:** 31. haftanın transfer kapanışı 4 Aralık 2026 18:00. Demo bu tarihten sonraysa transfer ekranı "kapanış geçti" der. O durumda `yonetici` → Hafta Yönetimi'nde 31. haftanın kapanış zamanını ileri bir tarihe çek.
+CSV dosyaları `datagen\csv` klasöründe durduğu için `generate.py`'yi yeniden çalıştırmaya gerek yoktur.
