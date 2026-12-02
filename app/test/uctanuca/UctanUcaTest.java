@@ -23,6 +23,7 @@ import java.util.concurrent.TimeUnit;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -32,8 +33,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  * <p>
  * Testler, toplu yuklenmis derbyday veritabaninin bir KOPYASINDA (derbyday_test) calisir; kopyayi
  * app/test_calistir.bat olusturur ve sonunda siler. Senaryolar bir haftanin yasam dongusunu sirayla
- * yuruttugu icin sirali calisir (@Order). Her ROLLBACK senaryosunda yalnizca hatanin gelmesi degil,
- * verinin degismedigi de denetlenir.
+ * yuruttugu icin sirali calisir (@Order). ROLLBACK senaryolarinda yalnizca hatanin gelmesi degil, ilgili
+ * verinin (takim satiri, transfer, kadro, mac kaydi) degismedigi de denetlenir. Her testten once baglanilan
+ * veritabaninin test kopyasi oldugu dogrulanir; asil veritabaninda hicbir test calismaz.
  */
 @SpringBootTest(classes = DerbyDayApplication.class,
         properties = {"derbyday.zamanlayici.fiyat=false", "derbyday.zamanlayici.transfer-kilidi=false"})
@@ -135,6 +137,12 @@ class UctanUcaTest {
                 .reduce((a, b) -> enUcuz ? a : b).orElseThrow();
     }
 
+    @BeforeEach
+    void yalnizcaTestKopyasinda() {
+        String ad = (String) db.tek(Rol.YONETICI, "SELECT current_database() AS ad").get("ad");
+        assertTrue(ad.endsWith("_test"), "Testler yalnizca veritabaninin test kopyasinda calisir; baglanilan: " + ad);
+    }
+
     // ================================================================= 0. hazirlik
 
     @Test @Order(1)
@@ -147,6 +155,15 @@ class UctanUcaTest {
         hafta.kapanisDegistir(acikHafta, LocalDateTime.now().plusDays(7));
         demo1 = kullaniciId("demo1");
         demo1Takim = sayi("SELECT takim_id FROM FanteziTakim WHERE kullanici_id = ?", demo1);
+        // Uygulama acilista kacirilan geceleri isledigi icin kopyada fiyatlar bugune kadar yazilmis olabilir;
+        // "o gunun fiyati yazilmamis" ve gece guncellemesi senaryolari her zaman denensin diye son iki gun geri alinir.
+        db.islem(Rol.YONETICI, null, c -> {
+            Db.guncelle(c, "DELETE FROM OyuncuFiyatGecmisi WHERE tarih >= CURRENT_DATE - 1");
+            return Db.guncelle(c, """
+                    UPDATE Oyuncu o SET guncel_fiyat = COALESCE((SELECT f.fiyat FROM OyuncuFiyatGecmisi f
+                        WHERE f.oyuncu_id = o.oyuncu_id ORDER BY f.tarih DESC LIMIT 1), o.guncel_fiyat)""");
+        });
+        assertTrue(hafta.sonFiyatGunu().isBefore(LocalDate.now()));
     }
 
     // ================================================================= A. giris ve kayit (dd_giris)
@@ -234,7 +251,10 @@ class UctanUcaTest {
 
     @Test @Order(24)
     void kadro_ikinciTakimReddedilir() {
+        int once = sayi("SELECT COUNT(*) FROM FanteziTakim");
         ret(() -> kadro.kadroOlustur(menajer1, "Ikinci Takim", kadroSec(false, null)), "kural 1");
+        assertEquals(once, sayi("SELECT COUNT(*) FROM FanteziTakim"));
+        assertEquals(15, sayi("SELECT COUNT(*) FROM KadroSecimi WHERE takim_id = ?", takim1));
     }
 
     // ================================================================= C. ilk 11 ve kaptan (transaction 2)
@@ -274,20 +294,40 @@ class UctanUcaTest {
         List<Integer> l = ilk11(takim1, 1, 4, 4, 2);
         int yedek = kadrom(takim1, acikHafta).stream().map(o -> Db.i(o.get("oyuncu_id")))
                 .filter(id -> !l.contains(id)).findFirst().orElseThrow();
+        int kaptan = sayi("SELECT oyuncu_id FROM KadroSecimi WHERE takim_id = ? AND hafta_id = ? AND kaptan_mi", takim1, acikHafta);
         ret(() -> kadro.ilk11Kaydet(menajer1, acikHafta, l, yedek), "kural 6");
+        assertEquals(kaptan, sayi("SELECT oyuncu_id FROM KadroSecimi WHERE takim_id = ? AND hafta_id = ? AND kaptan_mi", takim1, acikHafta));
     }
 
     @Test @Order(33)
     void ilk11_eskiHaftaninFormuRollback() {
         List<Integer> l = ilk11(takim1, 1, 4, 4, 2);
+        int kaptan = sayi("SELECT oyuncu_id FROM KadroSecimi WHERE takim_id = ? AND hafta_id = ? AND kaptan_mi", takim1, acikHafta);
         ret(() -> kadro.ilk11Kaydet(menajer1, acikHafta - 1, l, l.get(5)), "kilitlendi");
+        assertEquals(kaptan, sayi("SELECT oyuncu_id FROM KadroSecimi WHERE takim_id = ? AND hafta_id = ? AND kaptan_mi", takim1, acikHafta));
+    }
+
+    @Test @Order(34)
+    void kapanisGectiktenSonraIlk11VeTransferReddedilir() {
+        hafta.kapanisDegistir(acikHafta, LocalDateTime.now().minusMinutes(1));
+        try {
+            List<Integer> l = ilk11(takim1, 1, 4, 4, 2);
+            Map<String, Object> once = takimSatiri(takim1);
+            ret(() -> kadro.ilk11Kaydet(menajer1, acikHafta, l, l.get(5)), "kapanışı geçti");
+            ret(() -> transfer.transferYap(menajer1, acikHafta, mevkidekiKadroOyuncusu(takim1, "DF", true),
+                    alinabilir(takim1, "DF", false)), "kapanışı geçti");
+            assertEquals(once, takimSatiri(takim1));
+            assertEquals(0, sayi("SELECT COUNT(*) FROM Transfer WHERE takim_id = ?", takim1));
+        } finally {
+            hafta.kapanisDegistir(acikHafta, LocalDateTime.now().plusDays(7));
+        }
     }
 
     // ================================================================= D. gece fiyati ve transfer (transaction 9 ve 3)
 
     @Test @Order(40)
     void transfer_bugununFiyatiYazilmadanReddedilir() {
-        Assumptions.assumeTrue(hafta.sonFiyatGunu().isBefore(LocalDate.now()), "fiyatlar zaten guncel");
+        assertTrue(hafta.sonFiyatGunu().isBefore(LocalDate.now()), "hazirlik adimi bugunun fiyatlarini geri almis olmali");
         int cikan = mevkidekiKadroOyuncusu(takim1, "DF", true);
         int giren = alinabilir(takim1, "DF", false);
         ret(() -> transfer.transferYap(menajer1, acikHafta, cikan, giren), "kural 9");
@@ -339,7 +379,11 @@ class UctanUcaTest {
     void transfer_kadrodaOlmayanOyuncuRollback() {
         int disarida = alinabilir(takim1, "OS", false);
         int giren = alinabilir(takim1, "OS", true);
+        Map<String, Object> once = takimSatiri(takim1);
+        int transferler = sayi("SELECT COUNT(*) FROM Transfer WHERE takim_id = ?", takim1);
         ret(() -> transfer.transferYap(menajer1, acikHafta, disarida, giren), "kadronuzda değil");
+        assertEquals(once, takimSatiri(takim1));
+        assertEquals(transferler, sayi("SELECT COUNT(*) FROM Transfer WHERE takim_id = ?", takim1));
     }
 
     @Test @Order(46)
@@ -367,14 +411,23 @@ class UctanUcaTest {
                   AND o.oyuncu_id NOT IN (SELECT oyuncu_id FROM KadroSecimi WHERE takim_id = ? AND hafta_id = ?)
                 ORDER BY o.guncel_fiyat LIMIT 1""", takim1, acikHafta, dolu.get("kulup_id"), takim1, acikHafta);
         Assumptions.assumeTrue(aday != null && aday.get("cikan") != null, "uygun aday yok");
+        Map<String, Object> once = takimSatiri(takim1);
+        int transferler = sayi("SELECT COUNT(*) FROM Transfer WHERE takim_id = ?", takim1);
         ret(() -> transfer.transferYap(menajer1, acikHafta, Db.i(aday.get("cikan")), Db.i(aday.get("giren"))), "kural 3");
+        assertEquals(once, takimSatiri(takim1));
+        assertEquals(transferler, sayi("SELECT COUNT(*) FROM Transfer WHERE takim_id = ?", takim1));
+        assertEquals(0, sayi("SELECT COUNT(*) FROM KadroSecimi WHERE takim_id = ? AND hafta_id = ? AND oyuncu_id = ?",
+                takim1, acikHafta, Db.i(aday.get("giren"))), "giren oyuncu kadroya yazilmamali");
     }
 
     @Test @Order(48)
     void transfer_kadrodakiOyuncuyuTekrarAlmaRollback() {
         List<Map<String, Object>> os = kadrom(takim1, acikHafta).stream().filter(o -> "OS".equals(o.get("mevki"))).toList();
+        Map<String, Object> once = takimSatiri(takim1);
         ret(() -> transfer.transferYap(menajer1, acikHafta, Db.i(os.get(0).get("oyuncu_id")), Db.i(os.get(1).get("oyuncu_id"))),
                 "zaten kadronuzda");
+        assertEquals(once, takimSatiri(takim1));
+        assertEquals(15, sayi("SELECT COUNT(*) FROM KadroSecimi WHERE takim_id = ? AND hafta_id = ?", takim1, acikHafta));
     }
 
     @Test @Order(49)
@@ -448,6 +501,18 @@ class UctanUcaTest {
         ret(() -> lig.ligdenAyril(menajer1, genel), "Yalnızca özel liglerden");
     }
 
+    @Test @Order(58)
+    void lig_klasikLigdeFiksturVeTakimsizLigKurmaReddedilir() {
+        int kampus = sayi("SELECT MIN(lig_id) FROM Lig WHERE ad = 'Kampüs Ligi'");
+        ret(() -> lig.h2hFiksturOlustur(demo1, kampus), "yalnızca H2H");
+        assertEquals(0, sayi("SELECT COUNT(*) FROM LigMaci WHERE lig_id = ?", kampus));
+        oturum.kayit("test_takimsiz", "tt@test.local", "sifre123", null);
+        int takimsiz = kullaniciId("test_takimsiz");
+        int ligler = sayi("SELECT COUNT(*) FROM Lig");
+        ret(() -> lig.ozelLigKur(takimsiz, "Takimsiz Lig", "KLASIK"), "takım kurmalısınız");
+        assertEquals(ligler, sayi("SELECT COUNT(*) FROM Lig"));
+    }
+
     @Test @Order(57)
     void web_uyeOlunmayanLigSayfasiAcilmaz() throws Exception {
         Oturum o3 = new Oturum(menajer3, "test_menajer3", "KULLANICI");
@@ -507,7 +572,11 @@ class UctanUcaTest {
     @Test @Order(62)
     void transferKilidi_eskiHaftaninFormuylaIslemGeriAlinir() {
         int cikan = mevkidekiKadroOyuncusu(takim1, "OS", true);
+        Map<String, Object> once = takimSatiri(takim1);
+        int transferler = sayi("SELECT COUNT(*) FROM Transfer WHERE takim_id = ?", takim1);
         ret(() -> transfer.transferYap(menajer1, acikHafta, cikan, alinabilir(takim1, "OS", false)), "kilitlendi");
+        assertEquals(once, takimSatiri(takim1));
+        assertEquals(transferler, sayi("SELECT COUNT(*) FROM Transfer WHERE takim_id = ?", takim1));
     }
 
     // ================================================================= F. mac sonucu girisi (transaction 6) ve fikstur
@@ -568,6 +637,8 @@ class UctanUcaTest {
         List<MacServisi.KadroGirdisi> k = new ArrayList<>(varsayilanKadro(m));
         k.remove(0);
         ret(() -> mac.macSonucuElle(m, 0, 0, k, List.of()), "tam 11");
+        assertEquals("PLANLANDI", mac.mac(m).get("durum"));
+        assertEquals(0, sayi("SELECT COUNT(*) FROM MacKadrosu WHERE mac_id = ?", m));
     }
 
     @Test @Order(74)
@@ -630,9 +701,28 @@ class UctanUcaTest {
                 "UPDATE Oyuncu SET ad_soyad = ad_soyad WHERE oyuncu_id = 1")));
     }
 
-    @Test @Order(79)
+    @Test @Order(69)
     void veri_gecmisiOlanOyuncuSilinemez() {
         ret(() -> veri.oyuncuSil(1), "silinemez");
+    }
+
+    @Test @Order(79)
+    void macElle_rollbackSonrasiFormGirilenOlaylarlaGeriGelir() throws Exception {
+        int m = planlananMac();
+        Oturum ed = new Oturum(kullaniciId("editor"), "editor", "EDITOR");
+        List<MacServisi.KadroGirdisi> kadroGirdisi = varsayilanKadro(m);
+        var istek = post("/editor/mac/" + m + "/gir").sessionAttr("oturum", ed).param("evSkor", "1").param("depSkor", "0");
+        for (MacServisi.KadroGirdisi k : kadroGirdisi) {
+            istek = istek.param("dk_" + k.oyuncu(), "90").param("ilk_" + k.oyuncu(), "on");
+        }
+        istek = istek.param("olay_dk", "37").param("olay_tip", "KART")
+                .param("olay_oyuncu", String.valueOf(kadroGirdisi.get(3).oyuncu())).param("olay_goltipi", "NORMAL")
+                .param("olay_renk", "SARI").param("olay_ikinci", "false").param("olay_ilgili", "");
+        String sayfa = mvc.perform(istek).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(sayfa.contains("skorla tutmuyor"), "ROLLBACK nedeni gosterilmeli");
+        assertTrue(sayfa.contains("value=\"37\""), "girilen olay satiri formda geri gelmeli");
+        assertEquals("PLANLANDI", mac.mac(m).get("durum"));
+        assertEquals(0, sayi("SELECT COUNT(*) FROM MacKadrosu WHERE mac_id = ?", m));
     }
 
     // ================================================================= G. hafta kapanisi (transaction 8) ve kural 12
@@ -669,6 +759,9 @@ class UctanUcaTest {
         int ertelenen = sayi("SELECT MAX(mac_id) FROM Mac WHERE hafta_id = ? AND durum = 'ERTELENDI'", acikHafta);
         ret(() -> veri.macZamaniDegistir(ertelenen, LocalDateTime.now()), "kural 12");
         ret(() -> hafta.haftaKapat(acikHafta), "Yalnızca transferleri kilitlenmiş");
+        ret(() -> mac.macSonucuGir(ertelenen, false), "kural 12");
+        ret(() -> mac.macSonucuElle(ertelenen, 0, 0, List.of(), List.of()), "kural 12");
+        assertEquals(0, sayi("SELECT COUNT(*) FROM Olay WHERE mac_id = ?", ertelenen));
     }
 
     @Test @Order(83)

@@ -113,7 +113,7 @@ public class MenajerDenetleyici {
                               @RequestParam(required = false) Integer hafta,
                               @RequestParam(required = false, defaultValue = "") String geri, RedirectAttributes ra) {
         // geri yalnizca bu sayfanin sorgu dizgisi olabilir (baska adrese yonlendirme yok)
-        String sorgu = geri.startsWith("?") && geri.chars().noneMatch(ch -> ch == 13 || ch == 10) ? geri : "";
+        String sorgu = geri.matches("\\?[A-Za-z0-9_=&.,%-]*") ? geri : "";
         return Sonuc.calistir(ra, "/transfer" + sorgu, () -> {
             int ceza = transfer.transferYap(o.kullaniciId(), hafta, cikan, giren);
             return ceza == 0 ? "Transfer tamamlandı (ücretsiz hak kullanıldı)."

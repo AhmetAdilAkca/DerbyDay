@@ -83,7 +83,9 @@ public class HaftaServisi {
             }
 
             // 1) once hafta KILITLI: suren transferler takim kilidini aldiktan sonra bu durumu gorup geri alinir
-            Db.guncelle(c, "UPDATE Hafta SET durum = 'KILITLI' WHERE hafta_id = ?", haftaId);
+            Db.guncelle(c, """
+                    UPDATE Hafta SET durum = 'KILITLI', transfer_kapanis = LEAST(transfer_kapanis, LOCALTIMESTAMP(0))
+                    WHERE hafta_id = ?""", haftaId);
             // 2) tum takim satirlari kilitlenir ve transfer haklari eklenir (kural 8)
             int takim = Db.guncelle(c, """
                     UPDATE FanteziTakim SET transfer_hakki = LEAST(transfer_hakki + 1, 5)

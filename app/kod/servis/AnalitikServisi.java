@@ -205,9 +205,9 @@ public class AnalitikServisi {
         Map<String, Object> r = db.tek(rol, """
                 SELECT (SELECT sezon_id FROM Sezon ORDER BY baslangic_tarihi DESC LIMIT 1) AS sezon,
                        (SELECT COALESCE(MAX(hafta_no), 1) FROM Hafta WHERE durum = 'TAMAMLANDI') AS hafta,
-                       (SELECT lig_id FROM Lig WHERE ad = 'Kampüs Ligi' LIMIT 1) AS lig,
+                       (SELECT MIN(lig_id) FROM Lig WHERE ad = 'Kampüs Ligi') AS lig,
                        (SELECT lig_id FROM OzelLig WHERE lig_formati = 'H2H'
-                        ORDER BY (lig_id = (SELECT lig_id FROM Lig WHERE ad = 'TOBB H2H Ligi' LIMIT 1)) DESC, lig_id
+                        ORDER BY (lig_id = (SELECT MIN(lig_id) FROM Lig WHERE ad = 'TOBB H2H Ligi')) DESC, lig_id
                         LIMIT 1) AS h2h_lig""");
         Map<String, Integer> v = new HashMap<>();
         r.forEach((k, o) -> v.put(k, o == null ? 0 : Db.i(o)));

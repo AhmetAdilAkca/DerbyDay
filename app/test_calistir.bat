@@ -58,7 +58,8 @@ set "MVN=%MVN_KLASOR%\bin\mvn.cmd"
 echo derbyday_test kopyasi olusturuluyor...
 psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS derbyday_test" -c "CREATE DATABASE derbyday_test TEMPLATE derbyday"
 if errorlevel 1 (
-    echo Kopya olusturulamadi. Uygulama acik olabilir ^(calistir.bat penceresini kapatin^).
+    echo Kopya olusturulamadi: derbyday'e bagli bir oturum var. Uygulamayi ^(calistir.bat^) kapatin,
+    echo SQL Shell ya da pgAdmin'de derbyday'e bagli pencereleri kapatin ^(ya da \c postgres yapin^).
     pause
     exit /b 1
 )

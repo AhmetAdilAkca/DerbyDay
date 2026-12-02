@@ -26,7 +26,7 @@ DerbyDay\
 │   ├── 06_queries.sql           analitik sorgular S1–S8 (uygulama da bu dosyayı okur)
 │   ├── 07_explain.sql           indeks öncesi / sonrası EXPLAIN ANALYZE ölçümü
 │   ├── 07_explain_sorgular.sql  07'nin ölçtüğü sorgular, U1–U5 dahil (elle çalıştırılmaz)
-│   └── veri_dogrulama.sql       verinin 13 iş kuralına uyumu (27 denetim, hepsi 0 olmalı)
+│   └── veri_dogrulama.sql       verinin 13 iş kuralına uyumu (28 denetim, hepsi 0 olmalı)
 ├── datagen\                     SENTETİK VERİ
 │   ├── generate.py              CSV üretir → datagen\csv\ (yaklaşık 1–2 dk)
 │   ├── requirements.txt         Python bağımlılığı (Faker, sürümü sabit)
@@ -51,7 +51,7 @@ Uygulama çalışınca oluşan `app\target\` Maven'ın derleme çıktısıdır; 
 
 ## Kurulum (bir kez)
 
-Gereken: **PostgreSQL 16+**, **Python 3** ve **Java 17+** (JDK). Maven gerekmez: `calistir.bat` yoksa bir kez indirir.
+Gereken: **PostgreSQL 16+**, **Python 3.10+** ve **Java 17+** (JDK). Maven gerekmez: `calistir.bat` yoksa bir kez indirir.
 
 Aşağıda `<PROJE>` reponun bilgisayarınızdaki klasörüdür (ör. `C:/Users/ad/Desktop/DerbyDay`).
 psql içindeki yollarda ters bölü yerine `/` kullanın.
@@ -71,7 +71,7 @@ CREATE DATABASE derbyday ENCODING 'UTF8' TEMPLATE template0;
 
 **2. Komut satırında (cmd)** veriyi üretin:
 ```
-cd <PROJE>\datagen
+cd /d <PROJE>\datagen
 py -m pip install -r requirements.txt
 py generate.py
 ```
@@ -125,9 +125,14 @@ Ayar komut satırından da verilebilir: `calistir.bat --derbyday.zamanlayici.fiy
 
 ## Testler
 
-`app\test_calistir.bat` (uygulama kapalıyken): `derbyday`'in bir kopyasını (`derbyday_test`) oluşturur, 57 uçtan uca testi
-(9 transaction'ın başarı ve ROLLBACK durumları, RLS ve rol yetkileri, eşzamanlı transfer–transfer kilidi, analitik
-sorgular, indeks planları, menü yetkileri) çalıştırır ve kopyayı siler. Asıl veritabanı değişmez.
+`app\test_calistir.bat`: `derbyday`'in bir kopyasını (`derbyday_test`) oluşturur, 60 uçtan uca testi (9 transaction'ın
+başarılı durumu ve ROLLBACK nedenleri, ret durumlarında verinin değişmediği, RLS ve rol yetkileri, eşzamanlı transfer ile
+transfer kilidi, analitik sorgular, indeks planları, menü yetkileri) çalıştırır ve kopyayı siler. Asıl veritabanı değişmez.
+
+Çalıştırmadan önce: uygulamayı kapatın ve SQL Shell / pgAdmin'de `derbyday`'e bağlı pencere bırakmayın (kopya alınırken
+başka bağlantı olmamalı). PostgreSQL'in `bin` klasörü (ör. `C:\Program Files\PostgreSQL\16\bin`) PATH'te olmalı;
+`postgres` şifresi sorulur (ya da önce `set PGPASSWORD=...`). Beklenen sonuç: "Tests run: 60, Failures: 0, Errors: 0" ve
+"TUM TESTLER GECTI."
 
 ## İndeks ölçümü
 
@@ -139,7 +144,7 @@ SQL Shell'de, uygulama kapalıyken:
 \i 07_explain.sql
 \o
 ```
-`explain_sonuc.txt` içinde her sorgu iki kez var (İNDEKSSİZ / İNDEKSLİ). İndeksler bir transaction içinde silinip
+`explain_sonuc.txt` içinde her sorgu iki kez var (INDEKSSIZ / INDEKSLI). İndeksler bir transaction içinde silinip
 ROLLBACK ile geri getirildiği için betik yarıda kesilse de indeksler kaybolmaz. Raporda kullanılan ölçümler
 `rapor\olcumler\` klasöründedir. Uygulamada aynı karşılaştırma Raporlar → "İndeks etkisi" düğmesindedir.
 

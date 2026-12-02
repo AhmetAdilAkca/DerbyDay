@@ -23,7 +23,8 @@
                     <td class="sayi" th:text="${k.oyuncu_sayisi}"></td>
                     <td>
                         <form method="post" th:action="@{/editor/kulup/{id}/sil(id=${k.kulup_id})}" class="satir-ici"
-                              th:attr="onsubmit='return confirm(&quot;' + ${k.ad} + ' silinsin mi? Maçı olan kulüp silinemez (ON DELETE RESTRICT).&quot;)'">
+                              th:attr="data-ad=${k.ad}"
+                              onsubmit="return confirm(this.dataset.ad + ' silinsin mi? Maçı olan kulüp silinemez (ON DELETE RESTRICT).')">
                             <button type="submit" class="ikincil" title="Kulübü sil">×</button>
                         </form>
                     </td>
@@ -53,11 +54,12 @@
                     <td>
                         <form method="post" th:action="@{/editor/oyuncu/{id}/kulup(id=${o.oyuncu_id})}" class="satir-ici">
                             <input type="hidden" name="geri" th:value="${secili}">
-                            <select name="kulupId" onchange="this.form.submit()">
+                            <select name="kulupId">
                                 <option value="">Serbest</option>
                                 <option th:each="k : ${kulupler}" th:value="${k.kulup_id}" th:text="${k.kisa_ad}"
                                         th:selected="${k.kulup_id == o.kulup_id}"></option>
                             </select>
+                            <button type="submit" class="ikincil">Değiştir</button>
                         </form>
                     </td>
                     <td>

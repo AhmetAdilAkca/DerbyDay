@@ -10,7 +10,7 @@
          th:text="${status == 403} ? 'Bu menü hesap türünüz için kapalı.'
                   : (${status == 404} ? 'Aradığınız sayfa bulunamadı.'
                   : (${status == 400} ? 'İstek eksik ya da hatalı (ör. sayı beklenen alana metin girildi).'
-                  : 'Beklenmeyen bir hata oluştu; yarım kalan işlem geri alındı (ROLLBACK).'))"></div>
+                  : 'Beklenmeyen bir hata oluştu; yarım kalmış bir veritabanı işlemi varsa geri alındı (ROLLBACK).'))"></div>
     <a class="dugme ikincil" th:href="@{/}">Ana sayfaya dön</a>
 </main>
 </body>

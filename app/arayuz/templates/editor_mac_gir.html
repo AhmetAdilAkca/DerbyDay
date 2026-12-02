@@ -49,7 +49,7 @@
             <table class="tablo">
                 <thead><tr><th>Dakika</th><th>Olay</th><th>Oyuncu</th><th>Ayrıntı</th><th></th></tr></thead>
                 <tbody id="olaylar">
-                <tr th:each="s : ${olaySatirlari}" th:replace="~{this :: olaySatiri(${s})}"></tr>
+                <th:block th:each="s : ${olaySatirlari}"><tr th:replace="~{this :: olaySatiri(${s})}"></tr></th:block>
                 </tbody>
             </table>
             <p><button type="button" class="ikincil" onclick="olayEkle()">+ Olay ekle</button></p>

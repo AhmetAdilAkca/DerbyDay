@@ -10,7 +10,7 @@
         <div><b th:text="${lig.lig_turu}"></b><span>tür</span></div>
         <div><b th:text="${lig.lig_formati} ?: 'KLASIK'"></b><span>biçim</span></div>
         <div th:if="${lig.davet_kodu != null}"><b><code th:text="${lig.davet_kodu}"></code></b><span>davet kodu</span></div>
-        <div th:if="${lig.lig_turu == 'OZEL'}">
+        <div>
             <form method="post" th:action="@{/lig/{id}/ayril(id=${lig.lig_id})}" class="satir-ici"
                   onsubmit="return confirm('Ligden ayrılmak istediğine emin misin?')">
                 <button class="tehlike" type="submit">Ligden ayrıl</button>

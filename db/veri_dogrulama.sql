@@ -6,6 +6,8 @@
 -- (transfer, kilit, mac sonucu, hafta kapanisi, gece guncellemesi) calistirilabilir.
 -- Tek tabloya ait kurallar zaten CHECK/UNIQUE kisitlariyla korunur; burada
 -- ozellikle birden fazla tabloya bakan kurallar denetlenir.
+-- Not: kulup gecmisi tutulmadigi icin K3 oyuncunun BUGUNKU kulubune gore sayar; editor sezon icinde
+-- bir oyuncunun kulubunu degistirirse, secildigi gun gecerli olan eski kadrolar ihlal gorunebilir.
 -- =====================================================================
 \encoding UTF8
 \pset footer off
@@ -70,6 +72,31 @@ UNION ALL
 SELECT 'K8  ucretsiz transfer <= 5', COUNT(*) FROM (
     SELECT 1 FROM Transfer GROUP BY takim_id, hafta_id
     HAVING COUNT(*) FILTER (WHERE puan_cezasi = 0) > 5) x
+UNION ALL
+-- Kural 8: takimin ucretsiz hakki ilk kadro haftasinda 0'dan baslar, her transfer kilidinde +1 eklenir
+-- (en fazla 5); haftanin transferleri once kalan haklari kullanir, hakki asan her transfer -4 puandir.
+-- Takim takim, hafta hafta yeniden hesaplanir; acik haftadaki kalan hak FanteziTakim.transfer_hakki'na esit olmali.
+SELECT 'K8  hak birikimi, -4 cezasi, kalan hak', (
+    WITH RECURSIVE
+    ilk AS (SELECT ks.takim_id, MIN(h.hafta_no)::int AS hafta_no
+            FROM KadroSecimi ks JOIN Hafta h USING (hafta_id) GROUP BY ks.takim_id),
+    say AS (SELECT t.takim_id, h.hafta_no::int AS hafta_no, COUNT(*)::int AS n, (COUNT(*) FILTER (WHERE t.puan_cezasi = 0))::int AS bedava
+            FROM Transfer t JOIN Hafta h USING (hafta_id) GROUP BY t.takim_id, h.hafta_no),
+    hak (takim_id, hafta_no, kalan, ihlal) AS (
+        SELECT i.takim_id, i.hafta_no, 0, (COALESCE(s.bedava, 0) <> 0)::int
+        FROM ilk i LEFT JOIN say s ON s.takim_id = i.takim_id AND s.hafta_no = i.hafta_no
+        UNION ALL
+        SELECT h.takim_id, h.hafta_no + 1,
+               LEAST(h.kalan + 1, 5) - LEAST(COALESCE(s.n, 0), LEAST(h.kalan + 1, 5)),
+               (COALESCE(s.bedava, 0) <> LEAST(COALESCE(s.n, 0), LEAST(h.kalan + 1, 5)))::int
+        FROM hak h
+        LEFT JOIN say s ON s.takim_id = h.takim_id AND s.hafta_no = h.hafta_no + 1
+        WHERE h.hafta_no < (SELECT MAX(hafta_no) FROM Hafta WHERE durum <> 'BEKLIYOR'))
+    SELECT COALESCE(SUM(ihlal), 0)
+         + (SELECT COUNT(*) FROM hak k JOIN FanteziTakim ft ON ft.takim_id = k.takim_id
+            WHERE k.hafta_no = (SELECT hafta_no FROM Hafta WHERE durum = 'ACIK' ORDER BY hafta_no LIMIT 1)
+              AND ft.transfer_hakki <> k.kalan)
+    FROM hak)
 UNION ALL
 -- Kural 9: fiyat her gun en fazla 0,1 degisir (4,0 alt siniri CHECK ile korunur)
 SELECT 'K9  gunluk degisim <= 0.1', COUNT(*) FROM (
