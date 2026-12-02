@@ -5,6 +5,7 @@
 <nav th:replace="~{parcalar :: menu('maclar')}"></nav>
 <main>
     <p><a th:href="@{/editor/maclar(hafta=${mac.hafta_id})}">← Maç Merkezi</a></p>
+    <div th:replace="~{parcalar :: mesajlar}"></div>
     <h1 th:text="${mac.ev} + ' ' + (${mac.ev_skor} ?: '') + ' - ' + (${mac.dep_skor} ?: '') + ' ' + ${mac.deplasman}"></h1>
     <p class="aciklama" th:text="${mac.hafta_no} + '. hafta · ' + ${mac.durum} + ' · ' + ${#dates.format(mac.baslama_zamani, 'dd.MM.yyyy HH:mm')}"></p>
     <div class="satir">

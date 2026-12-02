@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr">
+<head th:replace="~{parcalar :: head('Sonuç girişi')}"></head>
+<body>
+<nav th:replace="~{parcalar :: menu('maclar')}"></nav>
+<main>
+    <p><a th:href="@{/editor/maclar(hafta=${mac.hafta_id})}">← Maç Merkezi</a></p>
+    <div class="mesaj hata" th:if="${hata}" th:text="${hata}"></div>
+    <h1 th:text="'Sonuç, kadro ve olay girişi: ' + ${mac.ev} + ' – ' + ${mac.deplasman}"></h1>
+    <p class="aciklama" th:text="${mac.hafta_no} + '. hafta (' + ${mac.hafta_durumu} + ') · ' + ${mac.durum} + ' · '
+          + ${#dates.format(mac.baslama_zamani, 'dd.MM.yyyy HH:mm')}"></p>
+    <p class="aciklama">Skor, maç kadrosu ve olaylar Mac, MacKadrosu, Olay, Gol, Kart ve Degisiklik tablolarına tek transaction'da yazılır.
+        Dakikası boş bırakılan oyuncu kadroda değildir. Gol olaylarının sayısı skorla (kendi kalesine gol rakibe yazılır), olaylardaki
+        oyuncular maç kadrosuyla tutmazsa ya da maçın haftası kapanmışsa tüm kayıt ROLLBACK ile geri alınır.</p>
+
+    <form method="post" th:action="@{/editor/mac/{id}/gir(id=${mac.mac_id})}" id="giris">
+        <div class="kart form-izgara">
+            <label><span th:text="${mac.ev} + ' (ev) skoru'"></span>
+                <input name="evSkor" type="number" min="0" max="30" required th:value="${evSkor}"></label>
+            <label><span th:text="${mac.deplasman} + ' (deplasman) skoru'"></span>
+                <input name="depSkor" type="number" min="0" max="30" required th:value="${depSkor}"></label>
+            <span class="soluk" id="gol-ozeti"></span>
+        </div>
+
+        <div class="iki-sutun">
+            <div class="kart" th:each="t : ${taraflar}">
+                <h2 style="margin-top:0" th:text="${t.baslik} + ' · maç kadrosu'"></h2>
+                <table class="tablo">
+                    <thead><tr><th>Mevki</th><th>Oyuncu</th><th>İlk 11</th><th class="sayi">Dakika</th></tr></thead>
+                    <tbody>
+                    <tr th:each="o : ${t.oyuncular}">
+                        <td><span class="etiket" th:classappend="${o.mevki}" th:text="${o.mevki}"></span></td>
+                        <td th:text="${o.ad_soyad}"></td>
+                        <td><input type="checkbox" th:name="'ilk_' + ${o.oyuncu_id}" th:attr="data-taraf=${t.taraf}"
+                                   th:checked="${kadroDegerleri[o.oyuncu_id]['ilk']}"></td>
+                        <td class="sayi"><input type="number" min="0" max="120" style="width:72px" th:name="'dk_' + ${o.oyuncu_id}"
+                                                th:value="${kadroDegerleri[o.oyuncu_id]['dk']}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+                <p class="soluk ilk11-sayaci" th:attr="data-taraf=${t.taraf}"></p>
+            </div>
+        </div>
+
+        <div class="kart">
+            <h2 style="margin-top:0">Olaylar</h2>
+            <p class="aciklama">Gol: oyuncu golü atan, ayrıntıda asist. Oyuncu değişikliği: oyuncu çıkan, ayrıntıda giren.
+                Olaylar dakikaya göre sıralanıp sıra numarası verilir.</p>
+            <table class="tablo">
+                <thead><tr><th>Dakika</th><th>Olay</th><th>Oyuncu</th><th>Ayrıntı</th><th></th></tr></thead>
+                <tbody id="olaylar">
+                <tr th:each="s : ${olaySatirlari}" th:replace="~{this :: olaySatiri(${s})}"></tr>
+                </tbody>
+            </table>
+            <p><button type="button" class="ikincil" onclick="olayEkle()">+ Olay ekle</button></p>
+        </div>
+        <button type="submit">Sonucu kaydet (tek transaction)</button>
+    </form>
+
+    <!-- Yeni olay satiri sablonu (form disinda; JavaScript kopyalar) -->
+    <template id="olay-sablon"><table><tbody>
+    <tr th:fragment="olaySatiri(s)">
+        <td><input name="olay_dk" type="number" min="0" max="120" style="width:64px" th:value="${s?.dk}"></td>
+        <td>
+            <select name="olay_tip" onchange="alanlar(this)">
+                <option value="GOL" th:selected="${s?.tip == 'GOL'}">Gol</option>
+                <option value="KART" th:selected="${s?.tip == 'KART'}">Kart</option>
+                <option value="DEGISIKLIK" th:selected="${s?.tip == 'DEGISIKLIK'}">Oyuncu değişikliği</option>
+                <option value="KURTARIS" th:selected="${s?.tip == 'KURTARIS'}">Kurtarış</option>
+                <option value="PENALTI_KURTARMA" th:selected="${s?.tip == 'PENALTI_KURTARMA'}">Penaltı kurtarma</option>
+                <option value="PENALTI_KACIRMA" th:selected="${s?.tip == 'PENALTI_KACIRMA'}">Penaltı kaçırma</option>
+            </select>
+        </td>
+        <td>
+            <select name="olay_oyuncu" onchange="ozetle()">
+                <option value="">—</option>
+                <optgroup th:each="t : ${taraflar}" th:label="${t.baslik}">
+                    <option th:each="o : ${t.oyuncular}" th:value="${o.oyuncu_id}" th:attr="data-taraf=${t.taraf}"
+                            th:text="${o.ad_soyad} + ' (' + ${o.mevki} + ')'" th:selected="${s?.oyuncu == '' + o.oyuncu_id}"></option>
+                </optgroup>
+            </select>
+        </td>
+        <td>
+            <span class="f-gol">
+                <select name="olay_goltipi" onchange="ozetle()">
+                    <option value="NORMAL" th:selected="${s?.goltipi == 'NORMAL'}">normal</option>
+                    <option value="PENALTI" th:selected="${s?.goltipi == 'PENALTI'}">penaltı</option>
+                    <option value="KENDI_KALESINE" th:selected="${s?.goltipi == 'KENDI_KALESINE'}">kendi kalesine</option>
+                </select>
+            </span>
+            <span class="f-kart">
+                <select name="olay_renk">
+                    <option value="SARI" th:selected="${s?.renk == 'SARI'}">sarı</option>
+                    <option value="KIRMIZI" th:selected="${s?.renk == 'KIRMIZI'}">kırmızı</option>
+                </select>
+                <select name="olay_ikinci">
+                    <option value="false" th:selected="${s?.ikinci != 'true'}">ilk kart / direkt</option>
+                    <option value="true" th:selected="${s?.ikinci == 'true'}">ikinci sarıdan</option>
+                </select>
+            </span>
+            <span class="f-ilgili"><span class="f-ilgili-etiket soluk">asist</span>
+                <select name="olay_ilgili">
+                    <option value="">—</option>
+                    <optgroup th:each="t : ${taraflar}" th:label="${t.baslik}">
+                        <option th:each="o : ${t.oyuncular}" th:value="${o.oyuncu_id}"
+                                th:text="${o.ad_soyad} + ' (' + ${o.mevki} + ')'" th:selected="${s?.ilgili == '' + o.oyuncu_id}"></option>
+                    </optgroup>
+                </select>
+            </span>
+        </td>
+        <td><button type="button" class="ikincil" onclick="this.closest('tr').remove(); ozetle()">Sil</button></td>
+    </tr>
+    </tbody></table></template>
+</main>
+<script>
+    // Yalnizca gorunum ve bilgi: asil denetimler sunucuda, transaction icinde yapilir.
+    function alanlar(sec) {
+        const tr = sec.closest('tr'), tip = sec.value;
+        tr.querySelector('.f-gol').style.display = tip === 'GOL' ? '' : 'none';
+        tr.querySelector('.f-kart').style.display = tip === 'KART' ? '' : 'none';
+        tr.querySelector('.f-ilgili').style.display = (tip === 'GOL' || tip === 'DEGISIKLIK') ? '' : 'none';
+        tr.querySelector('.f-ilgili-etiket').textContent = tip === 'GOL' ? 'asist' : 'giren';
+        ozetle();
+    }
+    function olayEkle() {
+        const tr = document.getElementById('olay-sablon').content.querySelector('tr').cloneNode(true);
+        document.getElementById('olaylar').appendChild(tr);
+        alanlar(tr.querySelector('[name=olay_tip]'));
+    }
+    function ozetle() {
+        const gol = {EV: 0, DEP: 0};
+        document.querySelectorAll('#olaylar tr').forEach(tr => {
+            if (tr.querySelector('[name=olay_tip]').value !== 'GOL') return;
+            const o = tr.querySelector('[name=olay_oyuncu]');
+            const taraf = o.selectedOptions[0] && o.selectedOptions[0].dataset.taraf;
+            if (!taraf) return;
+            const kendi = tr.querySelector('[name=olay_goltipi]').value === 'KENDI_KALESINE';
+            gol[kendi ? (taraf === 'EV' ? 'DEP' : 'EV') : taraf]++;
+        });
+        document.getElementById('gol-ozeti').textContent = 'Gol olayları: ' + gol.EV + ' - ' + gol.DEP;
+        document.querySelectorAll('.ilk11-sayaci').forEach(p => {
+            const n = document.querySelectorAll('input[type=checkbox][data-taraf=' + p.dataset.taraf + ']:checked').length;
+            p.textContent = 'İlk 11: ' + n + ' oyuncu' + (n === 11 ? ' ✓' : ' (11 olmalı)');
+        });
+    }
+    document.querySelectorAll('#olaylar [name=olay_tip]').forEach(alanlar);
+    document.querySelectorAll('input[type=checkbox][data-taraf]').forEach(c => c.addEventListener('change', ozetle));
+    ozetle();
+</script>
+</body>
+</html>

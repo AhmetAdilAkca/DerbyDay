@@ -21,6 +21,7 @@
 
     <form th:if="${hafta != null}" method="post" th:action="@{/takim/ilk11}" class="kart">
         <h2 style="margin-top:0">İlk 11 ve kaptan</h2>
+        <input type="hidden" name="hafta" th:value="${hafta.hafta_id}">
         <p class="aciklama">1 kaleci, en az 3 defans, en az 2 orta saha, en az 1 forvet. Takım puanına yalnızca ilk 11 sayılır;
             kaptanın puanı iki katına çıkar. Kaydetme işlemi takım satırını kilitler ve haftanın durumunu yeniden denetler.</p>
         <table class="tablo">

@@ -1,10 +1,11 @@
 -- =====================================================================
 -- DerbyDay - 07_explain_sorgular.sql
 -- 07_explain.sql tarafindan iki kez (indekssiz ve indeksli) calistirilir.
--- Bu dosyayi dogrudan calistirmayin; 07_explain.sql'i calistirin.
+-- Bu dosyayi dogrudan calistirmayin; 07_explain.sql'i calistirin. Basliklar \qecho ile
+-- yazilir; boylece -o ya da \o ile secilen cikti dosyasina da gider.
 -- =====================================================================
 
-\echo '### S1 Ozel lig siralamasi'
+\qecho '### S1 Ozel lig siralamasi'
 EXPLAIN (ANALYZE, COSTS ON, TIMING ON, SUMMARY ON)
 SELECT sira, takim_adi, kullanici_adi, hafta_puani, kumulatif AS toplam,
        onceki_sira - sira AS sira_degisimi
@@ -28,7 +29,7 @@ FROM (
 WHERE hafta_no = :hafta
 ORDER BY sira;
 
-\echo '### S2 En cok secilen oyuncular            [ix_kadro_hafta_oyuncu]'
+\qecho '### S2 En cok secilen oyuncular            [ix_kadro_hafta_oyuncu]'
 EXPLAIN (ANALYZE, COSTS ON, TIMING ON, SUMMARY ON)
 SELECT o.ad_soyad, k.kisa_ad, o.mevki,
        COUNT(*)                                   AS secen_takim,
@@ -48,7 +49,7 @@ GROUP BY o.oyuncu_id, o.ad_soyad, k.kisa_ad, o.mevki, t.n
 HAVING COUNT(*) >= 0.10 * t.n
 ORDER BY secen_takim DESC;
 
-\echo '### S3 Form tablosu'
+\qecho '### S3 Form tablosu'
 EXPLAIN (ANALYZE, COSTS ON, TIMING ON, SUMMARY ON)
 SELECT o.ad_soyad, k.kisa_ad, o.mevki, o.guncel_fiyat, ROUND(f.form, 2) AS form
 FROM (
@@ -68,7 +69,7 @@ WHERE f.hafta_no = (SELECT MAX(hafta_no) FROM Hafta
 ORDER BY f.form DESC
 LIMIT 20;
 
-\echo '### S4 Fiyat/performans                    [ix_mackadrosu_oyuncu]'
+\qecho '### S4 Fiyat/performans                    [ix_mackadrosu_oyuncu]'
 EXPLAIN (ANALYZE, COSTS ON, TIMING ON, SUMMARY ON)
 WITH oyuncu_ozet AS (
     SELECT o.oyuncu_id, o.ad_soyad, o.mevki, k.kisa_ad, o.guncel_fiyat,
@@ -92,7 +93,7 @@ WHERE puan_per_birim > (SELECT AVG(x.puan_per_birim) FROM oyuncu_ozet x WHERE x.
 ORDER BY puan_per_birim DESC
 LIMIT 20;
 
-\echo '### S5 Kotu transferler                    [ix_transfer_takim_hafta]'
+\qecho '### S5 Kotu transferler                    [ix_transfer_takim_hafta]'
 EXPLAIN (ANALYZE, COSTS ON, TIMING ON, SUMMARY ON)
 WITH sonraki3 AS (          -- oyuncunun transfer haftasi + sonraki 2 haftadaki puani
     SELECT g.oyuncu_id, g.hafta_no,
@@ -123,7 +124,7 @@ GROUP BY ft.takim_id, ft.takim_adi
 HAVING COUNT(*) >= 3
 ORDER BY kaybedilen_puan DESC;
 
-\echo '### S6 H2H puan durumu'
+\qecho '### S6 H2H puan durumu'
 EXPLAIN (ANALYZE, COSTS ON, TIMING ON, SUMMARY ON)
 SELECT RANK() OVER (ORDER BY SUM(s.lig_puani) DESC, SUM(s.attigi) DESC) AS sira,
        ft.takim_adi,
@@ -152,7 +153,7 @@ JOIN FanteziTakim ft ON ft.takim_id = s.takim_id
 GROUP BY ft.takim_id, ft.takim_adi
 ORDER BY sira;
 
-\echo '### S7 90 dk basina gol katkisi            [ix_mackadrosu_oyuncu, ix_olay_oyuncu_tip]'
+\qecho '### S7 90 dk basina gol katkisi            [ix_mackadrosu_oyuncu, ix_olay_oyuncu_tip]'
 EXPLAIN (ANALYZE, COSTS ON, TIMING ON, SUMMARY ON)
 SELECT * FROM (
     SELECT o.ad_soyad, k.kisa_ad, o.mevki, d.dakika,
@@ -177,7 +178,7 @@ SELECT * FROM (
 WHERE sira <= 5
 ORDER BY mevki, sira;
 
-\echo '### S8 Fiyati yukselenler                  [ix_transfer_tarih]'
+\qecho '### S8 Fiyati yukselenler                  [ix_transfer_tarih]'
 EXPLAIN (ANALYZE, COSTS ON, TIMING ON, SUMMARY ON)
 SELECT * FROM (
     SELECT o.ad_soyad, k.kisa_ad, o.mevki, eski.fiyat AS fiyat_28_gun_once, o.guncel_fiyat,
@@ -197,15 +198,22 @@ SELECT * FROM (
 WHERE sira <= 5 AND artis > 0
 ORDER BY mevki, sira;
 
-\echo '### U1 Haftanin en iyi 10 takimi           [ix_thp_hafta_puan]'
+-- ---------------------------------------------------------------------
+-- U1-U5: uygulamanin sik calistirdigi kisa (secici) sorgular. Uygulama bu
+-- bloklari da okur (Raporlar > indeks deneyleri); "-- " ile baslayan ilk
+-- satir ekranda aciklama olarak gosterilir.
+-- ---------------------------------------------------------------------
+-- Puanlarim / hafta siralamasi: bir haftanin en yuksek puanli 10 takimi.
+\qecho '### U1 Haftanin en iyi 10 takimi           [ix_thp_hafta_puan]'
 EXPLAIN (ANALYZE, COSTS ON, TIMING ON, SUMMARY ON)
 SELECT ft.takim_adi, thp.puan
 FROM TakimHaftaPuani thp JOIN FanteziTakim ft ON ft.takim_id = thp.takim_id
-WHERE thp.hafta_id = :hafta
+WHERE thp.hafta_id = (SELECT hafta_id FROM Hafta WHERE sezon_id = :sezon AND hafta_no = :hafta)
 ORDER BY thp.puan DESC
 LIMIT 10;
 
-\echo '### U2 Takimin transfer gecmisi            [ix_transfer_takim_hafta]'
+-- Transfer Pazari: bir takimin (demo1) transfer gecmisi.
+\qecho '### U2 Takimin transfer gecmisi            [ix_transfer_takim_hafta]'
 EXPLAIN (ANALYZE, COSTS ON, TIMING ON, SUMMARY ON)
 SELECT t.hafta_id, t.tarih, c.ad_soyad AS cikan, g.ad_soyad AS giren, t.puan_cezasi
 FROM Transfer t
@@ -214,19 +222,22 @@ JOIN Oyuncu g ON g.oyuncu_id = t.giren_oyuncu_id
 WHERE t.takim_id = 1
 ORDER BY t.transfer_id;
 
-\echo '### U3 Takimin ligleri                     [ix_liguyeligi_takim]'
+-- Liglerim: bir takimin (demo1) uye oldugu ligler.
+\qecho '### U3 Takimin ligleri                     [ix_liguyeligi_takim]'
 EXPLAIN (ANALYZE, COSTS ON, TIMING ON, SUMMARY ON)
 SELECT l.lig_id, l.ad, l.lig_turu
 FROM LigUyeligi lu JOIN Lig l ON l.lig_id = lu.lig_id
 WHERE lu.takim_id = 1;
 
-\echo '### U4 Oyuncu detayi: olaylar ve dakikalar [ix_olay_oyuncu_tip, ix_mackadrosu_oyuncu]'
+-- Oyuncu detayi: bir oyuncunun toplam dakikasi, gol ve kart sayisi.
+\qecho '### U4 Oyuncu detayi: olaylar ve dakikalar [ix_olay_oyuncu_tip, ix_mackadrosu_oyuncu]'
 EXPLAIN (ANALYZE, COSTS ON, TIMING ON, SUMMARY ON)
 SELECT (SELECT SUM(dakika) FROM MacKadrosu WHERE oyuncu_id = 100) AS dakika,
        (SELECT COUNT(*) FROM Olay WHERE oyuncu_id = 100 AND olay_tipi = 'GOL') AS gol,
        (SELECT COUNT(*) FROM Olay WHERE oyuncu_id = 100 AND olay_tipi = 'KART') AS kart;
 
-\echo '### U5 Gece guncellemesi: gunluk net talep [ix_transfer_tarih]'
+-- Gece fiyat guncellemesi: bir gunun oyuncu basina net transfer talebi.
+\qecho '### U5 Gece guncellemesi: gunluk net talep [ix_transfer_tarih]'
 EXPLAIN (ANALYZE, COSTS ON, TIMING ON, SUMMARY ON)
 SELECT oyuncu_id, SUM(yon) AS net
 FROM (SELECT giren_oyuncu_id AS oyuncu_id, 1 AS yon FROM Transfer WHERE tarih = DATE '2026-11-29'

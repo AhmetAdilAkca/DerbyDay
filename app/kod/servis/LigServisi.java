@@ -32,13 +32,19 @@ public class LigServisi {
                 SELECT l.lig_id, l.ad, l.lig_turu, ol.lig_formati, ol.davet_kodu,
                        (ol.kurucu_takim_id = ?) AS kurucu_mu,
                        (SELECT COUNT(*) FROM LigUyeligi u WHERE u.lig_id = l.lig_id) AS takim_sayisi,
-                       (SELECT s.sira FROM v_klasik_siralama s
-                        WHERE s.lig_id = l.lig_id AND s.takim_id = ?) AS sira
+                       CASE WHEN ol.lig_formati = 'H2H'
+                            THEN (SELECT h.sira FROM v_h2h_puan_durumu h WHERE h.lig_id = l.lig_id AND h.takim_id = ?)
+                            ELSE (SELECT s.sira FROM v_klasik_siralama s WHERE s.lig_id = l.lig_id AND s.takim_id = ?)
+                       END AS sira
                 FROM LigUyeligi lu
                 JOIN Lig l ON l.lig_id = lu.lig_id
                 LEFT JOIN OzelLig ol ON ol.lig_id = l.lig_id
                 WHERE lu.takim_id = ?
-                ORDER BY l.lig_turu, l.lig_id""", takimId, takimId, takimId);
+                ORDER BY l.lig_turu, l.lig_id""", takimId, takimId, takimId, takimId);
+    }
+
+    public boolean uyeMi(int ligId, int takimId) {
+        return db.tek(Rol.KULLANICI, "SELECT 1 FROM LigUyeligi WHERE lig_id = ? AND takim_id = ?", ligId, takimId) != null;
     }
 
     public Map<String, Object> lig(int ligId) {
@@ -121,6 +127,9 @@ public class LigServisi {
                     FROM OzelLig ol JOIN Lig l ON l.lig_id = ol.lig_id
                     WHERE ol.davet_kodu = ?""", davetKodu == null ? "" : davetKodu.trim().toUpperCase());
             if (lig == null) throw new IsKuraliHatasi("Bu davet koduyla bir lig bulunamadı.");
+            ligKilidi(c, Db.i(lig.get("lig_id")));
+            // fikstur kilidi beklenmis olabilir: durum kilitten sonra yeniden okunur
+            lig.put("fikstur_var", Db.tek(c, "SELECT 1 FROM LigMaci WHERE lig_id = ? LIMIT 1", lig.get("lig_id")) != null);
             if ((Boolean) lig.get("fikstur_var")) {
                 throw new IsKuraliHatasi("Fikstürü oluşturulmuş H2H ligine katılınamaz (kural 11).");
             }
@@ -142,6 +151,7 @@ public class LigServisi {
             if (lig == null || !"OZEL".equals(lig.get("lig_turu"))) {
                 throw new IsKuraliHatasi("Yalnızca özel liglerden ayrılabilirsiniz; genel ve kulüp liglerine üyelik otomatiktir.");
             }
+            ligKilidi(c, ligId);
             int n = Db.guncelle(c, """
                     DELETE FROM LigUyeligi
                     WHERE lig_id = ? AND takim_id IN (SELECT takim_id FROM FanteziTakim WHERE kullanici_id = ?)""",
@@ -159,6 +169,7 @@ public class LigServisi {
      */
     public int h2hFiksturOlustur(int kullaniciId, int ligId) {
         return db.islem(Rol.KULLANICI, kullaniciId, c -> {
+            ligKilidi(c, ligId);                         // ayni anda katilan / ayrilan takim fiksturu bozmasin
             Map<String, Object> lig = Db.tek(c, """
                     SELECT ol.lig_formati, ol.kurucu_takim_id, l.sezon_id
                     FROM OzelLig ol JOIN Lig l ON l.lig_id = ol.lig_id WHERE ol.lig_id = ?""", ligId);
@@ -196,6 +207,15 @@ public class LigServisi {
             return Db.toplu(c, "INSERT INTO LigMaci (lig_id, hafta_id, ev_takim_id, dep_takim_id) VALUES (?, ?, ?, ?)",
                     satirlar);
         });
+    }
+
+    /**
+     * Bir ligin uyelik degisiklikleri (katilma, ayrilma) ile H2H fikstur olusturma ayni anda calisamaz
+     * (kural 11). dd_kullanici'nin OzelLig'de UPDATE yetkisi olmadigi icin satir kilidi (FOR UPDATE)
+     * yerine transaction'a bagli danisma kilidi (advisory lock) kullanilir; COMMIT/ROLLBACK'te birakilir.
+     */
+    private static void ligKilidi(java.sql.Connection c, int ligId) throws java.sql.SQLException {
+        Db.tek(c, "SELECT pg_advisory_xact_lock(373, ?)", ligId);
     }
 
     /** n takim icin n-1 tur; her turda her takim tam bir mac yapar. */

@@ -12,6 +12,7 @@ import java.util.*;
 
 /** Menajer menuleri: Takimim, Transfer Pazari, Puanlarim, oyuncu detayi. */
 @Controller
+@Yetki("KULLANICI")
 public class MenajerDenetleyici {
 
     private final KadroServisi kadro;
@@ -60,9 +61,10 @@ public class MenajerDenetleyici {
     @PostMapping("/takim/ilk11")
     public String ilk11(@SessionAttribute("oturum") Oturum o,
                         @RequestParam(name = "ilk11", required = false) List<Integer> ilk11,
-                        @RequestParam(required = false) Integer kaptan, RedirectAttributes ra) {
+                        @RequestParam(required = false) Integer kaptan,
+                        @RequestParam(required = false) Integer hafta, RedirectAttributes ra) {
         return Sonuc.calistir(ra, "/takim", () -> {
-            kadro.ilk11Kaydet(o.kullaniciId(), ilk11 == null ? List.of() : ilk11, kaptan == null ? -1 : kaptan);
+            kadro.ilk11Kaydet(o.kullaniciId(), hafta, ilk11 == null ? List.of() : ilk11, kaptan == null ? -1 : kaptan);
             return "İlk 11 ve kaptan kaydedildi.";
         });
     }
@@ -87,6 +89,7 @@ public class MenajerDenetleyici {
         model.addAttribute("toplamOyuncu", liste.size());
         model.addAttribute("mevki", m);
         model.addAttribute("kulup", kulup);
+        model.addAttribute("kulupler", kadro.kulupler());
         model.addAttribute("maxFiyat", maxFiyat);
         model.addAttribute("sirala", sirala);
         model.addAttribute("gecmis", transfer.transferGecmisi(Db.i(takim.get("takim_id"))));
@@ -107,15 +110,19 @@ public class MenajerDenetleyici {
 
     @PostMapping("/transfer/yap")
     public String transferYap(@SessionAttribute("oturum") Oturum o, @RequestParam int cikan, @RequestParam int giren,
+                              @RequestParam(required = false) Integer hafta,
                               @RequestParam(required = false, defaultValue = "") String geri, RedirectAttributes ra) {
-        return Sonuc.calistir(ra, "/transfer" + (geri.startsWith("?") ? geri : ""), () -> {
-            int ceza = transfer.transferYap(o.kullaniciId(), cikan, giren);
+        // geri yalnizca bu sayfanin sorgu dizgisi olabilir (baska adrese yonlendirme yok)
+        String sorgu = geri.startsWith("?") && geri.chars().noneMatch(ch -> ch == 13 || ch == 10) ? geri : "";
+        return Sonuc.calistir(ra, "/transfer" + sorgu, () -> {
+            int ceza = transfer.transferYap(o.kullaniciId(), hafta, cikan, giren);
             return ceza == 0 ? "Transfer tamamlandı (ücretsiz hak kullanıldı)."
                     : "Transfer tamamlandı; ücretsiz hakkınız olmadığı için bu haftanın puanından 4 puan düşülecek.";
         });
     }
 
     @GetMapping("/oyuncu/{id}")
+    @Yetki({"KULLANICI", "ANALIST"})
     public String oyuncu(@SessionAttribute("oturum") Oturum o, @PathVariable int id, Model model) {
         model.addAttribute("oyuncu", transfer.oyuncu(o.rol(), id));
         List<Map<String, Object>> fiyatlar = transfer.fiyatGecmisi(o.rol(), id);

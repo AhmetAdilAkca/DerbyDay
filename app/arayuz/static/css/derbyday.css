@@ -48,6 +48,14 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .sekmeler a.aktif { background: var(--vurgu); color: #fff; }
 .aciklama { color: var(--gri); font-size: 13px; margin: -6px 0 12px; }
 pre.plan { background: #0b1220; color: #d6e2ff; padding: 12px; border-radius: 6px; overflow: auto; font-size: 12px; }
+pre.plan .indeks { color: #7ee2a8; font-weight: 700; }
+pre.plan .tam { color: #ffb4a8; font-weight: 700; }
+.sekmeler .grup { align-self: center; color: var(--gri); font-size: 12px; margin: 0 4px 0 10px; }
+.iki-sutun { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+.iki-sutun > div { min-width: 0; }
+.iki-sutun h3 { font-size: 14px; margin: 0 0 6px; }
+@media (max-width: 900px) { .iki-sutun { grid-template-columns: 1fr; } }
+table.tablo td.iyi { color: var(--yesil); font-weight: 700; }
 .kadro-kur { display: grid; grid-template-columns: 1fr 280px; gap: 16px; align-items: start; }
 .kadro-kur .panel { position: sticky; top: 12px; }
 .kaydirma { max-height: 420px; overflow: auto; border: 1px solid var(--cizgi); border-radius: 6px; }

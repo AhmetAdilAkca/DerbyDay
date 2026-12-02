@@ -1,0 +1,75 @@
+@echo off
+rem =====================================================================
+rem DerbyDay uctan uca testleri (JUnit 5 + Spring Boot, gercek PostgreSQL):
+rem 9 transaction'in basari ve ROLLBACK durumlari, RLS ve rol yetkileri,
+rem eszamanli transfer / transfer kilidi, analitik sorgular, indeks planlari,
+rem menu yetkileri. Ayrintilar: test\uctanuca\UctanUcaTest.java
+rem
+rem Testler derbyday veritabaninin bir KOPYASINDA (derbyday_test) calisir;
+rem kopya sonunda silinir, asil veritabani degismez.
+rem Gerekli: Java 17+, PostgreSQL'in bin klasoru PATH'te (psql), derbyday kurulmus.
+rem Uygulama KAPALI olmali: kopya alinirken derbyday'e baska baglanti olmamali.
+rem postgres kullanicisinin sifresi sorulur (ya da PGPASSWORD ortam degiskeni).
+rem =====================================================================
+setlocal
+cd /d "%~dp0"
+
+where psql >nul 2>nul
+if errorlevel 1 (
+    echo psql bulunamadi: PostgreSQL'in bin klasorunu PATH'e ekleyin
+    echo ^(ornegin C:\Program Files\PostgreSQL\16\bin^).
+    pause
+    exit /b 1
+)
+
+where java >nul 2>nul
+if errorlevel 1 (
+    echo Java bulunamadi. Java 17 ya da ustu bir JDK kurun ^(ornegin Eclipse Temurin 21^) ve tekrar deneyin.
+    pause
+    exit /b 1
+)
+
+where mvn >nul 2>nul
+if %errorlevel%==0 (
+    set "MVN=mvn"
+    goto maven_hazir
+)
+
+set "MVN_SURUM=3.9.9"
+set "MVN_KLASOR=%USERPROFILE%\.m2\wrapper\apache-maven-%MVN_SURUM%"
+if not exist "%MVN_KLASOR%\bin\mvn.cmd" (
+    echo Maven %MVN_SURUM% indiriliyor...
+    powershell -NoProfile -ExecutionPolicy Bypass -Command ^
+        "$ErrorActionPreference='Stop';" ^
+        "[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12;" ^
+        "$zip=Join-Path $env:TEMP 'maven-%MVN_SURUM%.zip';" ^
+        "Invoke-WebRequest -Uri 'https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/%MVN_SURUM%/apache-maven-%MVN_SURUM%-bin.zip' -OutFile $zip;" ^
+        "New-Item -ItemType Directory -Force -Path (Join-Path $env:USERPROFILE '.m2\wrapper') | Out-Null;" ^
+        "Expand-Archive -Force $zip (Join-Path $env:USERPROFILE '.m2\wrapper')"
+    if errorlevel 1 (
+        echo Maven indirilemedi. Internet baglantinizi kontrol edin.
+        pause
+        exit /b 1
+    )
+)
+set "MVN=%MVN_KLASOR%\bin\mvn.cmd"
+
+:maven_hazir
+echo derbyday_test kopyasi olusturuluyor...
+psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS derbyday_test" -c "CREATE DATABASE derbyday_test TEMPLATE derbyday"
+if errorlevel 1 (
+    echo Kopya olusturulamadi. Uygulama acik olabilir ^(calistir.bat penceresini kapatin^).
+    pause
+    exit /b 1
+)
+call "%MVN%" -B test
+set "SONUC=%errorlevel%"
+psql -U postgres -h localhost -d postgres -c "DROP DATABASE IF EXISTS derbyday_test"
+echo.
+if "%SONUC%"=="0" (
+    echo TUM TESTLER GECTI.
+) else (
+    echo BAZI TESTLER BASARISIZ: ayrintilar app\target\surefire-reports klasorunde.
+)
+pause
+exit /b %SONUC%

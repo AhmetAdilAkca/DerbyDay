@@ -44,16 +44,22 @@ public class KadroServisi {
     /** Takimin bir haftadaki 15 kisilik kadrosu, oyuncularin sezon puaniyla. */
     public List<Map<String, Object>> kadro(int takimId, int haftaId) {
         return db.liste(Rol.KULLANICI, """
-                SELECT ks.oyuncu_id, o.ad_soyad, o.mevki, k.kisa_ad, o.guncel_fiyat,
+                SELECT ks.oyuncu_id, o.ad_soyad, o.mevki, COALESCE(k.kisa_ad, 'serbest') AS kisa_ad, o.guncel_fiyat,
                        ks.ilk11_mi, ks.kaptan_mi, COALESCE(s.toplam, 0) AS sezon_puani
                 FROM KadroSecimi ks
                 JOIN Oyuncu o ON o.oyuncu_id = ks.oyuncu_id
-                JOIN Kulup  k ON k.kulup_id = o.kulup_id
-                LEFT JOIN (SELECT oyuncu_id, SUM(puan) AS toplam FROM v_oyuncu_hafta_puani
-                           GROUP BY oyuncu_id) s ON s.oyuncu_id = ks.oyuncu_id
+                LEFT JOIN Kulup k ON k.kulup_id = o.kulup_id
+                LEFT JOIN (SELECT p.oyuncu_id, SUM(p.puan) AS toplam FROM v_oyuncu_hafta_puani p
+                           JOIN Hafta h ON h.hafta_id = p.hafta_id AND h.durum = 'TAMAMLANDI'
+                           GROUP BY p.oyuncu_id) s ON s.oyuncu_id = ks.oyuncu_id
                 WHERE ks.takim_id = ? AND ks.hafta_id = ?
                 ORDER BY array_position(ARRAY['KL','DF','OS','FV'], o.mevki::text), ks.ilk11_mi DESC,
                          o.guncel_fiyat DESC""", takimId, haftaId);
+    }
+
+    /** Transfer pazarindaki kulup filtresi icin. */
+    public List<Map<String, Object>> kulupler() {
+        return db.liste(Rol.KULLANICI, "SELECT kulup_id, ad, kisa_ad FROM Kulup ORDER BY ad");
     }
 
     /** Transfer pazari ve kadro kurma ekrani icin oyuncu listesi (form = son 5 hafta ortalamasi). */
@@ -72,7 +78,7 @@ public class KadroServisi {
                 LEFT JOIN (SELECT p.oyuncu_id, SUM(p.puan) AS toplam,
                                   SUM(p.puan) FILTER (WHERE h.hafta_no > son.n - 5) / 5.0 AS form
                            FROM v_oyuncu_hafta_puani p
-                           JOIN Hafta h ON h.hafta_id = p.hafta_id
+                           JOIN Hafta h ON h.hafta_id = p.hafta_id AND h.durum = 'TAMAMLANDI'
                            CROSS JOIN (SELECT COALESCE(MAX(hafta_no), 0) AS n FROM Hafta
                                        WHERE durum = 'TAMAMLANDI') son
                            GROUP BY p.oyuncu_id) s ON s.oyuncu_id = o.oyuncu_id
@@ -98,6 +104,9 @@ public class KadroServisi {
             throw new IsKuraliHatasi("Kadro 15 farklı oyuncudan oluşmalı; seçilen: " + secilen.size() + " (kural 2).");
         }
         return db.islem(Rol.KULLANICI, kullaniciId, c -> {
+            // Transfer kilidiyle ayni anda calisirsa yeni takimin kadrosu sonraki haftaya kopyalanmadan kalmasin:
+            // kilit bu anahtarla ozel (exclusive), kadro olusturma paylasimli kilit alir; biri digerini bekler.
+            Db.tek(c, "SELECT pg_advisory_xact_lock_shared(372, 7)");
             Map<String, Object> hafta = Ortak.acikHaftaZorunlu(c);
             int sezonId = Db.i(hafta.get("sezon_id"));
             int haftaId = Db.i(hafta.get("hafta_id"));
@@ -173,11 +182,12 @@ public class KadroServisi {
      * KadroSecimi (15 satir) guncellenir.
      * ROLLBACK nedenleri: dizilis kurala uymuyor, kaptan ilk 11'de degil, transfer kapanisi gecmis.
      */
-    public void ilk11Kaydet(int kullaniciId, Collection<Integer> ilk11, int kaptanId) {
+    public void ilk11Kaydet(int kullaniciId, Integer beklenenHaftaId, Collection<Integer> ilk11, int kaptanId) {
         Set<Integer> secilen = new HashSet<>(ilk11);
         db.islem(Rol.KULLANICI, kullaniciId, c -> {
             int takimId = takimiKilitle(c, kullaniciId);           // once takim satiri kilitlenir
             Map<String, Object> hafta = Ortak.acikHaftaZorunlu(c);  // durum kilitten sonra okunur
+            Ortak.ayniHafta(hafta, beklenenHaftaId);               // form kilitten once acildiysa geri al
             int haftaId = Db.i(hafta.get("hafta_id"));
 
             List<Map<String, Object>> kadro = Db.liste(c, """

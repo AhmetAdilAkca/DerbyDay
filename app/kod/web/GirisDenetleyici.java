@@ -1,5 +1,6 @@
 package web;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -41,9 +42,10 @@ public class GirisDenetleyici {
 
     @PostMapping("/giris")
     public String giris(@RequestParam String kullaniciAdi, @RequestParam String sifre,
-                        HttpSession session, RedirectAttributes ra) {
+                        HttpServletRequest istek, HttpSession session, RedirectAttributes ra) {
         try {
             session.setAttribute("oturum", servis.giris(kullaniciAdi.trim(), sifre));
+            istek.changeSessionId();                 // oturum sabitleme (session fixation) saldirisina karsi
             return "redirect:/";
         } catch (IsKuraliHatasi e) {
             ra.addFlashAttribute("hata", e.getMessage());

@@ -26,6 +26,9 @@ public class OturumServisi {
         if (kullaniciAdi == null || !kullaniciAdi.matches("[A-Za-z0-9_.]{3,30}")) {
             throw new IsKuraliHatasi("Kullanıcı adı 3-30 karakter olmalı; harf, rakam, nokta ve alt çizgi içerebilir.");
         }
+        if (ePosta == null || !ePosta.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+") || ePosta.length() > 120) {
+            throw new IsKuraliHatasi("Geçerli bir e-posta adresi girin.");
+        }
         if (sifre == null || sifre.length() < 6) {
             throw new IsKuraliHatasi("Şifre en az 6 karakter olmalı.");
         }

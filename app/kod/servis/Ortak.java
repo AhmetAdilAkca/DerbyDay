@@ -39,6 +39,17 @@ final class Ortak {
         return h;
     }
 
+    /**
+     * Kullanici formu acikken transfer kilidi yapildiysa (form eski haftaya aitse) islem sonraki haftaya
+     * yazilmaz: Ara Rapor Bolum 7'deki gibi durumu kilitten sonra okuyup geri alinir.
+     */
+    static void ayniHafta(Map<String, Object> acik, Integer beklenenHaftaId) {
+        if (beklenenHaftaId != null && beklenenHaftaId != Db.i(acik.get("hafta_id"))) {
+            throw new IsKuraliHatasi("İşlem yaptığınız haftanın transferleri kilitlendi; işlem geri alındı (ROLLBACK). Şu an "
+                    + acik.get("hafta_no") + ". haftanın transfer dönemi açık, sayfayı yenileyin.");
+        }
+    }
+
     /** Puanlari hesaplanmis son hafta numarasi (yoksa 0). */
     static int sonTamamlananHaftaNo(Connection c) throws SQLException {
         Object o = Db.tek(c, "SELECT COALESCE(MAX(hafta_no), 0) AS n FROM Hafta WHERE durum = 'TAMAMLANDI'").get("n");

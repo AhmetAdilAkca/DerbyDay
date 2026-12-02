@@ -5,7 +5,11 @@
 <nav th:replace="~{parcalar :: menu('kurallar')}"></nav>
 <main>
     <div th:replace="~{parcalar :: mesajlar}"></div>
-    <h1>Puan Kuralları</h1>
+    <h1>Kurallar ve mevkiler</h1>
+    <div class="sekmeler">
+        <a class="aktif" th:href="@{/yonetici/kurallar}">Puan kuralları</a>
+        <a th:href="@{/yonetici/mevkiler}">Oyuncu mevkileri</a>
+    </div>
     <p class="aciklama">Puan değerleri PuanKurali tablosunda (sezon, mevki, kural) anahtarıyla tutulur. Bir sezonun kuralları yalnızca
         o sezon başlamadan değiştirilebilir; böylece geçmiş haftalar kendi kurallarıyla hesaplanmış olarak kalır.</p>
     <div class="kart">

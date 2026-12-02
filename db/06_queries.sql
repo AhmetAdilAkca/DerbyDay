@@ -4,11 +4,12 @@
 -- pencere fonksiyonu icerir. Parametreler psql degiskenleridir; uygulamada
 -- ayni sorgular PreparedStatement ile '?' parametreleriyle calisir.
 -- =====================================================================
+\encoding UTF8
 \pset footer off
 SELECT 1 AS sezon,
        (SELECT MAX(hafta_no) FROM Hafta WHERE sezon_id = 1 AND durum = 'TAMAMLANDI') AS hafta,
-       (SELECT lig_id FROM Lig WHERE ad = 'Kampüs Ligi')   AS lig,
-       (SELECT lig_id FROM Lig WHERE ad = 'TOBB H2H Ligi') AS h2h_lig
+       (SELECT MIN(lig_id) FROM Lig WHERE ad = 'Kampüs Ligi')   AS lig,
+       (SELECT MIN(lig_id) FROM Lig WHERE ad = 'TOBB H2H Ligi') AS h2h_lig
 \gset
 
 -- ---------------------------------------------------------------------

@@ -9,12 +9,28 @@ import java.sql.SQLException;
 import java.util.*;
 
 /**
- * Mac Merkezi (veri editoru): mac sonucu girisi (transaction 6), erteleme, sonucu silme.
- * Demo icin sonuc, gercekci bir simulasyonla uretilir ve ayni transaction ile yazilir.
+ * Mac Merkezi (veri editoru): mac sonucu, kadro ve olay girisi (transaction 6), erteleme, sonucu silme.
+ * Sonuc iki yolla girilir: editor skoru, mac kadrosunu ve olaylari elle girer ya da demo icin
+ * gercekci bir simulasyon uretir; iki yol da ayni transaction ve ayni tutarlilik denetimiyle yazar.
  * ROLLBACK nedenleri: gol olayi sayisi skorla tutmuyor, kadroda olmayan oyuncuya olay,
  * macin haftasi kapanmis (kural 12).
  */
 public class MacServisi {
+
+    /** Elle girilen mac kadrosu satiri: oyuncu, ilk 11'de mi, oynadigi dakika. */
+    public record KadroGirdisi(int oyuncu, boolean ilk11, int dakika) {
+    }
+
+    /**
+     * Elle girilen olay. tip: GOL, KART, DEGISIKLIK, KURTARIS, PENALTI_KURTARMA, PENALTI_KACIRMA.
+     * GOL'de oyuncu golu atan, ilgili asist yapan; DEGISIKLIK'te oyuncu cikan, ilgili giren oyuncudur.
+     */
+    public record OlayGirdisi(int dakika, int oyuncu, String tip, String golTipi, String renk, boolean ikinciSari,
+                              Integer ilgili) {
+    }
+
+    static final List<String> OLAY_TIPLERI =
+            List.of("GOL", "KART", "DEGISIKLIK", "KURTARIS", "PENALTI_KURTARMA", "PENALTI_KACIRMA");
 
     private final Db db;
     private final Random rnd = new Random();
@@ -47,10 +63,33 @@ public class MacServisi {
     public Map<String, Object> mac(int macId) {
         return db.tek(Rol.EDITOR, """
                 SELECT m.mac_id, m.hafta_id, h.hafta_no, h.durum AS hafta_durumu, ev.ad AS ev, dep.ad AS deplasman,
-                       m.ev_skor, m.dep_skor, m.durum, m.baslama_zamani
+                       m.ev_kulup_id, m.dep_kulup_id, m.ev_skor, m.dep_skor, m.durum, m.baslama_zamani
                 FROM Mac m JOIN Hafta h ON h.hafta_id = m.hafta_id
                 JOIN Kulup ev ON ev.kulup_id = m.ev_kulup_id JOIN Kulup dep ON dep.kulup_id = m.dep_kulup_id
                 WHERE m.mac_id = ?""", macId);
+    }
+
+    /** Elle giris formu icin bir kulubun oyunculari (mevki ve fiyat sirasiyla). */
+    public List<Map<String, Object>> kulupOyunculari(int kulupId) {
+        return db.liste(Rol.EDITOR, """
+                SELECT oyuncu_id, ad_soyad, mevki, guncel_fiyat FROM Oyuncu WHERE kulup_id = ?
+                ORDER BY array_position(ARRAY['KL','DF','OS','FV'], mevki::text), guncel_fiyat DESC, oyuncu_id""", kulupId);
+    }
+
+    /** Formdaki varsayilan ilk 11: 1-4-4-2, mevkisinde en pahali oyuncular (editor degistirebilir). */
+    public static Set<Integer> varsayilanIlk11(List<Map<String, Object>> oyuncular) {
+        Map<String, Integer> kota = new HashMap<>(Map.of("KL", 1, "DF", 4, "OS", 4, "FV", 2));
+        List<Map<String, Object>> sirali = new ArrayList<>(oyuncular);
+        sirali.sort((a, b) -> Db.d(b.get("guncel_fiyat")).compareTo(Db.d(a.get("guncel_fiyat"))));
+        Set<Integer> ilk11 = new LinkedHashSet<>();
+        for (Map<String, Object> o : sirali) {
+            String m = (String) o.get("mevki");
+            if (kota.getOrDefault(m, 0) > 0) {
+                kota.merge(m, -1, Integer::sum);
+                ilk11.add(Db.i(o.get("oyuncu_id")));
+            }
+        }
+        return ilk11;
     }
 
     public List<Map<String, Object>> olaylar(int macId) {
@@ -90,13 +129,22 @@ public class MacServisi {
             Map<String, Object> m = Db.tek(c, """
                     SELECT m.ev_kulup_id, m.dep_kulup_id, m.durum, h.durum AS hafta_durumu
                     FROM Mac m JOIN Hafta h ON h.hafta_id = m.hafta_id
-                    WHERE m.mac_id = ? FOR UPDATE OF m""", macId);
+                    WHERE m.mac_id = ? FOR UPDATE OF m FOR SHARE OF h""", macId);
             if (m == null) throw new IsKuraliHatasi("Maç bulunamadı.");
             haftaYazilabilir((String) m.get("hafta_durumu"));
             if (!"PLANLANDI".equals(m.get("durum"))) throw new IsKuraliHatasi("Bu maçın sonucu zaten girilmiş ya da maç ertelenmiş.");
 
-            Simulasyon s = new Simulasyon(rnd,
-                    oyuncular(c, Db.i(m.get("ev_kulup_id"))), oyuncular(c, Db.i(m.get("dep_kulup_id"))));
+            List<Map<String, Object>> evOyuncu = oyuncular(c, Db.i(m.get("ev_kulup_id")));
+            List<Map<String, Object>> depOyuncu = oyuncular(c, Db.i(m.get("dep_kulup_id")));
+            for (List<Map<String, Object>> l : List.of(evOyuncu, depOyuncu)) {
+                Map<String, Long> say = new HashMap<>();
+                l.forEach(o -> say.merge((String) o.get("mevki"), 1L, Long::sum));
+                if (say.getOrDefault("KL", 0L) < 1 || say.getOrDefault("DF", 0L) < 4 || say.getOrDefault("OS", 0L) < 5
+                        || say.getOrDefault("FV", 0L) < 3 || l.size() < 14) {
+                    throw new IsKuraliHatasi("Kulüplerden birinin kadrosu simülasyon için yetersiz; sonucu elle girin.");
+                }
+            }
+            Simulasyon s = new Simulasyon(rnd, evOyuncu, depOyuncu);
             s.oynat();
 
             List<Object[]> kadro = new ArrayList<>();
@@ -126,6 +174,111 @@ public class MacServisi {
             tutarlilikDenetimi(c, macId);
             return ev + " - " + dep;
         });
+    }
+
+    /**
+     * Elle sonuc girisi: editorun girdigi skor, mac kadrosu ve olaylar ayni transaction'da yazilir.
+     * Tek satira bakan kurallar burada, skor-gol ve olay-kadro tutarliligi yazildiktan sonra
+     * veritabaninda denetlenir; herhangi biri tutmazsa tum mac kaydi ROLLBACK ile geri alinir.
+     */
+    public String macSonucuElle(int macId, int evSkor, int depSkor, List<KadroGirdisi> kadro, List<OlayGirdisi> olaylar) {
+        if (evSkor < 0 || depSkor < 0 || evSkor > 30 || depSkor > 30) {
+            throw new IsKuraliHatasi("Skor 0-30 arasında olmalı.");
+        }
+        return db.islem(Rol.EDITOR, null, c -> {
+            Map<String, Object> m = Db.tek(c, """
+                    SELECT m.ev_kulup_id, m.dep_kulup_id, m.durum, h.durum AS hafta_durumu
+                    FROM Mac m JOIN Hafta h ON h.hafta_id = m.hafta_id
+                    WHERE m.mac_id = ? FOR UPDATE OF m FOR SHARE OF h""", macId);
+            if (m == null) throw new IsKuraliHatasi("Maç bulunamadı.");
+            haftaYazilabilir((String) m.get("hafta_durumu"));
+            if (!"PLANLANDI".equals(m.get("durum"))) throw new IsKuraliHatasi("Bu maçın sonucu zaten girilmiş ya da maç ertelenmiş.");
+
+            // taraf: oyuncunun mac anindaki kulubu (ev ya da deplasman)
+            int evKulup = Db.i(m.get("ev_kulup_id"));
+            Map<Integer, String> taraf = new HashMap<>();
+            for (Map<String, Object> o : Db.liste(c, "SELECT oyuncu_id, kulup_id FROM Oyuncu WHERE kulup_id IN (?, ?)",
+                    evKulup, Db.i(m.get("dep_kulup_id")))) {
+                taraf.put(Db.i(o.get("oyuncu_id")), Db.i(o.get("kulup_id")) == evKulup ? "EV" : "DEP");
+            }
+
+            Map<Integer, KadroGirdisi> kadroMap = new LinkedHashMap<>();
+            Map<String, Integer> ilk11 = new HashMap<>(Map.of("EV", 0, "DEP", 0));
+            for (KadroGirdisi k : kadro) {
+                String t = taraf.get(k.oyuncu());
+                if (t == null) throw new IsKuraliHatasi("Oyuncu " + k.oyuncu() + " bu maçtaki iki kulübün de oyuncusu değil.");
+                if (k.dakika() < 0 || k.dakika() > 120) throw new IsKuraliHatasi("Oynanan dakika 0-120 arasında olmalı.");
+                if (kadroMap.put(k.oyuncu(), k) != null) throw new IsKuraliHatasi("Bir oyuncu kadroya iki kez yazılamaz.");
+                if (k.ilk11()) ilk11.merge(t, 1, Integer::sum);
+            }
+            if (ilk11.get("EV") != 11 || ilk11.get("DEP") != 11) {
+                throw new IsKuraliHatasi("Her takımın ilk 11'i tam 11 oyuncu olmalı (ev " + ilk11.get("EV")
+                        + ", deplasman " + ilk11.get("DEP") + ").");
+            }
+
+            List<OlayGirdisi> sirali = new ArrayList<>(olaylar);
+            sirali.sort(Comparator.comparingInt(OlayGirdisi::dakika));          // sira_no dakika sirasiyla verilir
+            for (OlayGirdisi o : sirali) olayKurali(o, taraf, kadroMap);
+
+            List<Object[]> kadroSatirlari = new ArrayList<>();
+            kadroMap.values().forEach(k -> kadroSatirlari.add(
+                    new Object[]{macId, k.oyuncu(), taraf.get(k.oyuncu()), k.ilk11(), k.dakika()}));
+            Db.toplu(c, "INSERT INTO MacKadrosu (mac_id, oyuncu_id, taraf, ilk11_mi, dakika) VALUES (?, ?, ?, ?, ?)", kadroSatirlari);
+
+            List<Object[]> olay = new ArrayList<>(), gol = new ArrayList<>(), kart = new ArrayList<>(), deg = new ArrayList<>();
+            int sira = 0;
+            for (OlayGirdisi o : sirali) {
+                sira++;
+                olay.add(new Object[]{macId, sira, o.dakika(), o.oyuncu(), o.tip()});
+                switch (o.tip()) {
+                    case "GOL" -> gol.add(new Object[]{macId, sira, o.golTipi(), o.ilgili()});
+                    case "KART" -> kart.add(new Object[]{macId, sira, o.renk(), o.ikinciSari()});
+                    case "DEGISIKLIK" -> deg.add(new Object[]{macId, sira, o.ilgili()});
+                    default -> { }
+                }
+            }
+            Db.toplu(c, "INSERT INTO Olay (mac_id, sira_no, dakika, oyuncu_id, olay_tipi) VALUES (?, ?, ?, ?, ?)", olay);
+            Db.toplu(c, "INSERT INTO Gol (mac_id, sira_no, gol_tipi, asist_oyuncu_id) VALUES (?, ?, ?, ?)", gol);
+            Db.toplu(c, "INSERT INTO Kart (mac_id, sira_no, renk, ikinci_sari_mi) VALUES (?, ?, ?, ?)", kart);
+            Db.toplu(c, "INSERT INTO Degisiklik (mac_id, sira_no, giren_oyuncu_id) VALUES (?, ?, ?)", deg);
+            Db.guncelle(c, "UPDATE Mac SET ev_skor = ?, dep_skor = ?, durum = 'OYNANDI' WHERE mac_id = ?", evSkor, depSkor, macId);
+
+            tutarlilikDenetimi(c, macId);                 // skor = gol olaylari; olaylar mac kadrosunda
+            return evSkor + " - " + depSkor;
+        });
+    }
+
+    /** Tek bir olayin kendi icindeki kurallari (olayin oyuncusunun mac kadrosunda olmasi sonra denetlenir). */
+    private static void olayKurali(OlayGirdisi o, Map<Integer, String> taraf, Map<Integer, KadroGirdisi> kadro) {
+        if (!OLAY_TIPLERI.contains(o.tip())) throw new IsKuraliHatasi("Bilinmeyen olay tipi: " + o.tip());
+        if (o.dakika() < 0 || o.dakika() > 120) throw new IsKuraliHatasi("Olay dakikası 0-120 arasında olmalı.");
+        String t = taraf.get(o.oyuncu());
+        switch (o.tip()) {
+            case "GOL" -> {
+                if (!List.of("NORMAL", "PENALTI", "KENDI_KALESINE").contains(o.golTipi())) {
+                    throw new IsKuraliHatasi("Gol tipi NORMAL, PENALTI ya da KENDI_KALESINE olmalı.");
+                }
+                if (o.ilgili() != null) {
+                    if ("KENDI_KALESINE".equals(o.golTipi())) throw new IsKuraliHatasi("Kendi kalesine golde asist olmaz.");
+                    if (o.ilgili() == o.oyuncu()) throw new IsKuraliHatasi("Oyuncu kendi golüne asist yapamaz.");
+                    if (t != null && !t.equals(taraf.get(o.ilgili()))) throw new IsKuraliHatasi("Asist yapan, golü atanla aynı takımdan olmalı.");
+                }
+            }
+            case "KART" -> {
+                if (!"SARI".equals(o.renk()) && !"KIRMIZI".equals(o.renk())) throw new IsKuraliHatasi("Kart rengi SARI ya da KIRMIZI olmalı.");
+                if (o.ikinciSari() && !"KIRMIZI".equals(o.renk())) throw new IsKuraliHatasi("İkinci sarıdan gelen kart kırmızıdır.");
+            }
+            case "DEGISIKLIK" -> {
+                if (o.ilgili() == null) throw new IsKuraliHatasi("Oyuncu değişikliğinde giren oyuncu seçilmeli.");
+                if (o.ilgili() == o.oyuncu()) throw new IsKuraliHatasi("Oyuncu kendisiyle değiştirilemez.");
+                if (t != null && !t.equals(taraf.get(o.ilgili()))) throw new IsKuraliHatasi("Giren ve çıkan oyuncu aynı takımdan olmalı.");
+                KadroGirdisi giren = kadro.get(o.ilgili());
+                if (giren != null && giren.ilk11()) throw new IsKuraliHatasi("Oyuna giren oyuncu ilk 11'de olamaz.");
+            }
+            default -> {
+                if (o.ilgili() != null) throw new IsKuraliHatasi(o.tip() + " olayında ikinci oyuncu seçilmez.");
+            }
+        }
     }
 
     /** Ara Rapor Bolum 7: skor gol olaylariyla, olaylar mac kadrosuyla tutarli olmali. */
@@ -175,7 +328,8 @@ public class MacServisi {
         db.islem(Rol.EDITOR, null, c -> {
             Map<String, Object> m = Db.tek(c, """
                     SELECT m.durum, h.durum AS hafta_durumu FROM Mac m JOIN Hafta h ON h.hafta_id = m.hafta_id
-                    WHERE m.mac_id = ? FOR UPDATE OF m""", macId);
+                    WHERE m.mac_id = ? FOR UPDATE OF m FOR SHARE OF h""", macId);
+            if (m == null) throw new IsKuraliHatasi("Maç bulunamadı.");
             if ("TAMAMLANDI".equals(m.get("hafta_durumu"))) throw new IsKuraliHatasi("Kapanmış haftadaki maç ertelenemez (kural 12).");
             if (!"PLANLANDI".equals(m.get("durum"))) throw new IsKuraliHatasi("Yalnızca oynanmamış maç ertelenebilir.");
             Db.guncelle(c, "UPDATE Mac SET durum = 'ERTELENDI' WHERE mac_id = ?", macId);
@@ -187,9 +341,11 @@ public class MacServisi {
     public void sonucuSil(int macId) {
         db.islem(Rol.EDITOR, null, c -> {
             Map<String, Object> m = Db.tek(c, """
-                    SELECT h.durum AS hafta_durumu FROM Mac m JOIN Hafta h ON h.hafta_id = m.hafta_id
-                    WHERE m.mac_id = ? FOR UPDATE OF m""", macId);
+                    SELECT m.durum, h.durum AS hafta_durumu FROM Mac m JOIN Hafta h ON h.hafta_id = m.hafta_id
+                    WHERE m.mac_id = ? FOR UPDATE OF m FOR SHARE OF h""", macId);
+            if (m == null) throw new IsKuraliHatasi("Maç bulunamadı.");
             if ("TAMAMLANDI".equals(m.get("hafta_durumu"))) throw new IsKuraliHatasi("Kapanmış haftanın sonuçları silinemez (kural 12).");
+            if (!"OYNANDI".equals(m.get("durum"))) throw new IsKuraliHatasi("Yalnızca sonucu girilmiş (OYNANDI) maçın sonucu silinebilir.");
             Db.guncelle(c, "DELETE FROM Olay WHERE mac_id = ?", macId);          // Gol, Kart, Degisiklik CASCADE
             Db.guncelle(c, "DELETE FROM MacKadrosu WHERE mac_id = ?", macId);
             Db.guncelle(c, "UPDATE Mac SET ev_skor = NULL, dep_skor = NULL, durum = 'PLANLANDI' WHERE mac_id = ?", macId);

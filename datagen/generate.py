@@ -16,9 +16,11 @@ Puanlar burada HESAPLANMAZ ve dosyaya yazilmaz: hafta kapanisi SQL ile
 (load.sql) mac olaylarindan hesaplar. Buradaki "form" yalnizca sentetik
 menajerlerin transfer kararlarini gercekci yapmak icin kullanilan bir sezgidir.
 
-Kullanim:  python generate.py [cikti_klasoru]       (varsayilan: csv)
-           DD_TAKIM=5000 python generate.py         (daha az takim)
-Gereksinim: pip install faker
+Kullanim:  python generate.py [cikti_klasoru]   (varsayilan: bu dosyanin yanindaki csv klasoru)
+           Windows'ta "py generate.py" de olur. Takim sayisi DD_TAKIM ortam degiskeniyle
+           degistirilebilir (cmd: set DD_TAKIM=2000); 10.000'in altinda Transfer tablosu
+           250.000 satir sartinin altina duser.
+Gereksinim: pip install -r requirements.txt   (Faker; surum sabitlendi, ayni tohumla ayni veri)
 """
 import csv
 import math
@@ -68,7 +70,7 @@ CS_PUANI = {"KL": 4, "DF": 4, "OS": 1, "FV": 0}
 random.seed(SEED)
 fake = Faker("tr_TR")
 Faker.seed(SEED)
-OUT = sys.argv[1] if len(sys.argv) > 1 else "csv"
+OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "csv")
 os.makedirs(OUT, exist_ok=True)
 
 
@@ -146,7 +148,9 @@ for kid, (_, _, _, guc) in enumerate(KULUPLER, 1):
             p10 = max(40, round((taban + aralik * q ** 2) * 10))
             oyuncular[oid] = dict(id=oid, mevki=mevki, kulup=kid, q=q, fiyat10=p10,
                                   ad=temiz_ad(),
-                                  dogum=fake.date_of_birth(minimum_age=18, maximum_age=36))
+                                  dogum=fake.date_between_dates(  # 18-36 yas; calistirma gunune bagli degil
+                                      date_start=BUGUN.replace(year=BUGUN.year - 37) + timedelta(days=1),
+                                      date_end=BUGUN.replace(year=BUGUN.year - 18)))
             kulup_oyunculari[kid].append(oyuncular[oid])
 f, w = yazici("oyuncu", ["oyuncu_id", "ad_soyad", "dogum_tarihi", "mevki", "guncel_fiyat", "kulup_id"])
 oyuncu_satirlari = w     # guncel_fiyat simulasyon sonunda yazilir
@@ -367,10 +371,15 @@ for t in range(1, TAKIM_SAYISI + 1):
         temel = fake.user_name()[:22]
         ad = temel if temel not in kullanilan_adlar else f"{temel}{t}"
         fav = random.randint(1, 18) if random.random() < 0.7 else None
-        wu.writerow([uid, ad, f"{ad}@example.com", SIFRE_HASH, "KULLANICI", fav or "",
-                     ilk_gun + timedelta(minutes=random.randint(0, 7 * 24 * 60 - 1))])
+        hesap = ilk_gun + timedelta(minutes=random.randint(0, 7 * 24 * 60 - 1))
     kullanilan_adlar.add(ad)
     kayit = ilk_gun + timedelta(minutes=random.randint(0, 7 * 24 * 60 - 1))
+    if t > 2:
+        # takim, hesap acildiktan sonra kurulur: iki zamanin kucugu hesap, buyugu takim (ve lig
+        # uyelikleri) zamani olur. Rastgele sayi cagrilarinin sirasi degismedigi icin verinin geri
+        # kalani (transferler, fiyatlar, ligler) ayni tohumla ayni kalir.
+        hesap, kayit = min(hesap, kayit), max(hesap, kayit)
+        wu.writerow([uid, ad, f"{ad}@example.com", SIFRE_HASH, "KULLANICI", fav or "", hesap])
     takimlar.append(dict(id=t, uid=uid, fav=fav, kayit=kayit,
                          ad=(f"{ad} FC" if t <= 2 else
                              f"{fake.last_name()} {random.choice(['FC', 'United', 'Spor', 'Gücü', 'Yıldızları', 'Kartalları', 'Aslanları', 'City'])}"),

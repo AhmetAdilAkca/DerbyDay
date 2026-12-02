@@ -4,14 +4,22 @@ rem DerbyDay uygulamasini baslatir:  cift tiklayin ya da cmd'de calistir.bat
 rem Gerekli: Java 17+ ve calisan PostgreSQL (derbyday veritabani kurulmus olmali).
 rem Maven yoksa ilk calistirmada Maven 3.9.9 bir kez indirilir (~10 MB).
 rem Tarayicida: http://localhost:8080
+rem Ayar vermek icin: calistir.bat --derbyday.zamanlayici.transfer-kilidi=true
 rem =====================================================================
 setlocal
 cd /d "%~dp0"
 
+where java >nul 2>nul
+if errorlevel 1 (
+    echo Java bulunamadi. Java 17 ya da ustu bir JDK kurun ^(ornegin Eclipse Temurin 21^) ve tekrar deneyin.
+    pause
+    exit /b 1
+)
+
 where mvn >nul 2>nul
 if %errorlevel%==0 (
     set "MVN=mvn"
-    goto calistir
+    goto maven_hazir
 )
 
 set "MVN_SURUM=3.9.9"
@@ -33,11 +41,15 @@ if not exist "%MVN_KLASOR%\bin\mvn.cmd" (
 )
 set "MVN=%MVN_KLASOR%\bin\mvn.cmd"
 
-:calistir
+:maven_hazir
 echo.
 echo DerbyDay baslatiliyor (ilk calistirmada bagimliliklar indirilir, birkac dakika surebilir)...
 echo Hazir oldugunda tarayicida acin:  http://localhost:8080
 echo Durdurmak icin bu pencerede Ctrl+C.
 echo.
-call "%MVN%" -q spring-boot:run
+if "%~1"=="" (
+    call "%MVN%" -q spring-boot:run
+) else (
+    call "%MVN%" -q spring-boot:run "-Dspring-boot.run.arguments=%*"
+)
 pause

@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr">
+<!-- Spring Boot hata sayfasi (403, 404, 500 ...): BasicErrorController "error" gorunumunu arar -->
+<head th:replace="~{parcalar :: head('Hata')}"></head>
+<body>
+<nav th:replace="~{parcalar :: menu('')}"></nav>
+<main>
+    <h1 th:text="${status} + ' · ' + (${status == 403} ? 'Erişim yok' : (${status == 404} ? 'Sayfa bulunamadı' : 'Hata'))">Hata</h1>
+    <div class="mesaj hata"
+         th:text="${status == 403} ? 'Bu menü hesap türünüz için kapalı.'
+                  : (${status == 404} ? 'Aradığınız sayfa bulunamadı.'
+                  : (${status == 400} ? 'İstek eksik ya da hatalı (ör. sayı beklenen alana metin girildi).'
+                  : 'Beklenmeyen bir hata oluştu; yarım kalan işlem geri alındı (ROLLBACK).'))"></div>
+    <a class="dugme ikincil" th:href="@{/}">Ana sayfaya dön</a>
+</main>
+</body>
+</html>

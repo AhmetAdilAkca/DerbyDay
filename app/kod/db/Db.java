@@ -50,17 +50,27 @@ public class Db {
     public <T> T islem(Rol rol, Integer kullaniciId, Islem<T> is) {
         try (Connection c = baglan(rol)) {
             c.setAutoCommit(false);                                   // BEGIN
+            boolean tamamlandi = false;
             try {
                 if (kullaniciId != null) {
                     tek(c, "SELECT set_config('app.kullanici_id', ?, true)", kullaniciId.toString());
                 }
                 T sonuc = is.calistir(c);
                 c.commit();                                           // COMMIT
+                tamamlandi = true;
                 return sonuc;
             } catch (SQLException | RuntimeException e) {
-                c.rollback();                                         // ROLLBACK
-                throw cevir(e);
+                throw cevir(e);                                       // ROLLBACK asagida (finally)
             } finally {
+                // Her hata turunde (Error dahil) ve basarisiz COMMIT'te once ROLLBACK: setAutoCommit(true)
+                // acik bir transaction'i COMMIT edecegi icin yarim kalan is asla kalici olmaz.
+                if (!tamamlandi) {
+                    try {
+                        c.rollback();                                 // ROLLBACK
+                    } catch (SQLException ignored) {
+                        // baglanti kopmussa transaction zaten sunucuda geri alinir
+                    }
+                }
                 c.setAutoCommit(true);
             }
         } catch (SQLException e) {
@@ -158,14 +168,23 @@ public class Db {
         if (e instanceof IsKuraliHatasi h) return h;
         if (e instanceof RuntimeException r && !(e.getCause() instanceof SQLException)) return r;
         SQLException s = e instanceof SQLException se ? se : (SQLException) e.getCause();
+        // Toplu (batch) INSERT hatasinda asil sunucu hatasi (kisit adi ile) zincirdeki sonraki istisnadadir
+        if (s instanceof BatchUpdateException && s.getNextException() != null) s = s.getNextException();
         String durum = s.getSQLState() == null ? "" : s.getSQLState();
         String kisit = "";
         String detay = s.getMessage();
+        String rutin = "";
         if (s instanceof PSQLException p && p.getServerErrorMessage() != null) {
             ServerErrorMessage m = p.getServerErrorMessage();
             kisit = m.getConstraint() == null ? "" : m.getConstraint();
             detay = m.getMessage();
+            rutin = m.getRoutine() == null ? "" : m.getRoutine();
         }
+        // Mesaj metinleri sunucunun lc_messages diline gore degisir (04_roles.sql uygulama rollerinde 'C' yapar);
+        // bu yuzden once dilden bagimsiz alanlara (SQLSTATE, kisit adi, hatayi ureten rutin) bakilir.
+        String metin = detay == null ? "" : detay;
+        boolean silmeEngeli = metin.startsWith("update or delete") || metin.contains("update veya delete");
+        boolean satirGuvenligi = "ExecWithCheckOptions".equals(rutin) || metin.contains("row-level security");
         String mesaj = switch (durum) {
             case "23505" -> switch (kisit) {                                 // UNIQUE
                 case "kullanici_kullanici_adi_key" -> "Bu kullanıcı adı zaten alınmış.";
@@ -188,12 +207,16 @@ public class Db {
             };
             case "23503" -> kisit.startsWith("ligmaci_")                    // FOREIGN KEY
                     ? "H2H fikstürü oluşturulmuş ligden ayrılamazsınız (kural 11)."
-                    : detay != null && detay.startsWith("update or delete")
+                    : silmeEngeli
                     ? "Bu kayda bağlı kayıtlar olduğu için silinemez (ON DELETE RESTRICT: " + kisit + ")."
                     : "Başvurulan kayıt bulunamadı (" + kisit + ").";
-            case "42501" -> detay != null && detay.contains("row-level security")
+            case "23502" -> "Zorunlu bir alan boş bırakıldı: " + detay;     // NOT NULL
+            case "22001", "22003" -> "Değer izin verilen uzunluk ya da aralığın dışında: " + detay;
+            case "42501" -> satirGuvenligi
                     ? "Yalnızca kendi takımınızda işlem yapabilirsiniz (satır düzeyi güvenlik)."
                     : "Bu işlem için veritabanı rolünüzün yetkisi yok: " + detay;
+            case "40P01", "40001" -> "İşlem eşzamanlı başka bir işlemle çakıştı ve geri alındı; lütfen tekrar deneyin.";
+            case "25006" -> "Salt okunur transaction içinde yazma yapılamaz.";
             default -> "Veritabanı hatası: " + detay;
         };
         return new IsKuraliHatasi(mesaj, s);

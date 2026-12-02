@@ -16,8 +16,9 @@
         <span th:if="${seciliHafta != null}" class="etiket" th:classappend="${seciliHafta.durum}" th:text="${seciliHafta.durum}"></span>
     </form>
     <p class="aciklama">Maç sonucu, haftanın transferleri kilitlendikten sonra (KILITLI) girilir; kapanmış haftada değişiklik yapılamaz.
-        Demo için sonuç, gerçekçi bir simülasyonla üretilir ve Mac, MacKadrosu, Olay, Gol, Kart, Degisiklik tablolarına tek transaction'da yazılır.
-        "Hatalı skorla dene" skoru bilerek bir fazla yazar: tutarlılık denetimi tüm kaydı ROLLBACK ile geri alır.</p>
+        Sonuç iki yolla girilir: <b>Elle gir</b> ile skor, maç kadrosu ve olaylar tek tek girilir; demo için <b>Simüle et</b> gerçekçi
+        bir sonuç üretir. İki yol da Mac, MacKadrosu, Olay, Gol, Kart, Degisiklik tablolarına tek transaction'da yazar ve aynı tutarlılık
+        denetimini yapar. "Hatalı skorla dene" skoru bilerek bir fazla yazar: denetim tüm kaydı ROLLBACK ile geri alır.</p>
 
     <form th:if="${seciliHafta != null and seciliHafta.durum == 'KILITLI' and seciliHafta.bekleyen_mac > 0}"
           method="post" th:action="@{/editor/hafta/{h}/hepsi(h=${secili})}" style="margin-bottom:12px">
@@ -38,9 +39,10 @@
                 <td class="sayi" th:text="${m.olay_sayisi}"></td>
                 <td>
                     <th:block th:if="${m.durum == 'PLANLANDI'}">
+                        <a class="dugme" th:href="@{/editor/mac/{id}/gir(id=${m.mac_id})}">Elle gir</a>
                         <form method="post" th:action="@{/editor/mac/{id}/sonuc(id=${m.mac_id})}" class="satir-ici">
                             <input type="hidden" name="hafta" th:value="${secili}">
-                            <button type="submit">Sonucu gir (simüle et)</button>
+                            <button type="submit">Simüle et</button>
                             <button type="submit" name="hatali" value="true" class="ikincil">Hatalı skorla dene</button>
                         </form>
                         <form method="post" th:action="@{/editor/mac/{id}/ertele(id=${m.mac_id})}" class="satir-ici">

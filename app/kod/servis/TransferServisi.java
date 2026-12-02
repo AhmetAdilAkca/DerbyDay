@@ -25,11 +25,13 @@ public class TransferServisi {
      * takim satiri kilitlenir -> hafta durumu okunur -> kadro guncellenir ->
      * Transfer yazilir -> bakiye ve transfer hakki guncellenir.
      * ROLLBACK nedenleri: transfer kapanmis, cikan oyuncu kadroda yok, farkli mevki,
-     * yetersiz bakiye, kulup siniri.
+     * yetersiz bakiye, kulup siniri, o gunun fiyati yazilmamis.
      *
+     * @param haftaId kullanicinin transfer ekraninda gordugu hafta; bu arada transfer kilidi
+     *                yapildiysa islem sonraki haftaya yazilmaz, geri alinir (null: denetlenmez)
      * @return puan cezasi (0 ya da -4)
      */
-    public int transferYap(int kullaniciId, int cikanId, int girenId) {
+    public int transferYap(int kullaniciId, Integer haftaId, int cikanId, int girenId) {
         return db.islem(Rol.KULLANICI, kullaniciId, c -> {
             // 1) once takim satiri kilitlenir (FOR UPDATE)
             Map<String, Object> takim = Db.tek(c, """
@@ -42,7 +44,7 @@ public class TransferServisi {
 
             // 2) haftanin durumu kilitten sonra okunur: 'ACIK' degilse ya da kapanis gectiyse ROLLBACK
             Map<String, Object> hafta = Ortak.acikHaftaZorunlu(c);
-            int haftaId = Db.i(hafta.get("hafta_id"));
+            Ortak.ayniHafta(hafta, haftaId);
 
             Map<String, Object> cikan = Db.tek(c, "SELECT mevki, kulup_id, guncel_fiyat, ad_soyad FROM Oyuncu WHERE oyuncu_id = ?", cikanId);
             Map<String, Object> giren = Db.tek(c, "SELECT mevki, kulup_id, guncel_fiyat, ad_soyad FROM Oyuncu WHERE oyuncu_id = ?", girenId);
@@ -51,10 +53,12 @@ public class TransferServisi {
                 throw new IsKuraliHatasi("Transfer yalnızca aynı mevkideki oyuncular arasında yapılır (kural 7).");
             }
 
+            int acikHaftaId = Db.i(hafta.get("hafta_id"));
+
             // 3) kadro satiri guncellenir; ilk 11 ve kaptanlik korunur
             int n = Db.guncelle(c, """
                     UPDATE KadroSecimi SET oyuncu_id = ?
-                    WHERE takim_id = ? AND hafta_id = ? AND oyuncu_id = ?""", girenId, takimId, haftaId, cikanId);
+                    WHERE takim_id = ? AND hafta_id = ? AND oyuncu_id = ?""", girenId, takimId, acikHaftaId, cikanId);
             if (n != 1) throw new IsKuraliHatasi(cikan.get("ad_soyad") + " kadronuzda değil.");
 
             // 4) kulup siniri yeni kadroda denetlenir
@@ -63,7 +67,7 @@ public class TransferServisi {
                     JOIN Oyuncu o ON o.oyuncu_id = ks.oyuncu_id
                     JOIN Kulup  k ON k.kulup_id = o.kulup_id
                     WHERE ks.takim_id = ? AND ks.hafta_id = ?
-                    GROUP BY k.kulup_id, k.ad HAVING COUNT(*) > 3""", takimId, haftaId);
+                    GROUP BY k.kulup_id, k.ad HAVING COUNT(*) > 3""", takimId, acikHaftaId);
             if (asim != null) {
                 throw new IsKuraliHatasi(asim.get("ad") + " kulübünden 3'ten fazla oyuncu olamaz (kural 3).");
             }
@@ -72,10 +76,27 @@ public class TransferServisi {
             int ceza = hak > 0 ? 0 : -4;
             Db.guncelle(c, """
                     INSERT INTO Transfer (takim_id, hafta_id, cikan_oyuncu_id, giren_oyuncu_id, tarih, puan_cezasi)
-                    VALUES (?, ?, ?, ?, CURRENT_DATE, ?)""", takimId, haftaId, cikanId, girenId, ceza);
+                    VALUES (?, ?, ?, ?, CURRENT_DATE, ?)""", takimId, acikHaftaId, cikanId, girenId, ceza);
 
-            // 6) bakiye o gunun fiyatlariyla; negatife duserse CHECK hatasi -> ROLLBACK (kural 4)
-            BigDecimal fark = Db.d(cikan.get("guncel_fiyat")).subtract(Db.d(giren.get("guncel_fiyat")));
+            // 6) bakiye o gunun fiyatlariyla (kural 9): Transfer fiyat tutmaz, fiyat (oyuncu_id, tarih)
+            //    anahtariyla OyuncuFiyatGecmisi'nden bulunur. Negatife duserse CHECK hatasi -> ROLLBACK (kural 4)
+            //    Fiyat gecmisi hic olmayan (editorun yeni ekledigi) oyuncunun o gunku fiyati baslangic fiyatidir;
+            //    gecmisi ilk gece guncellemesiyle baslar.
+            Map<String, Object> fiyat = Db.tek(c, """
+                    SELECT MAX(g.fiyat) FILTER (WHERE o.oyuncu_id = ?) AS cikan, MAX(g.fiyat) FILTER (WHERE o.oyuncu_id = ?) AS giren
+                    FROM Oyuncu o
+                    CROSS JOIN LATERAL (
+                        SELECT COALESCE((SELECT f.fiyat FROM OyuncuFiyatGecmisi f
+                                         WHERE f.oyuncu_id = o.oyuncu_id AND f.tarih = CURRENT_DATE),
+                                        CASE WHEN NOT EXISTS (SELECT 1 FROM OyuncuFiyatGecmisi f WHERE f.oyuncu_id = o.oyuncu_id)
+                                             THEN o.guncel_fiyat END) AS fiyat) g
+                    WHERE o.oyuncu_id IN (?, ?)""",
+                    cikanId, girenId, cikanId, girenId);
+            if (fiyat.get("cikan") == null || fiyat.get("giren") == null) {
+                throw new IsKuraliHatasi("Bugünün oyuncu fiyatları henüz yazılmamış (gece fiyat güncellemesi bekleniyor); "
+                        + "transfer o günün fiyatıyla yapılır (kural 9).");
+            }
+            BigDecimal fark = Db.d(fiyat.get("cikan")).subtract(Db.d(fiyat.get("giren")));
             Db.guncelle(c, """
                     UPDATE FanteziTakim
                     SET bakiye = bakiye + ?, transfer_hakki = GREATEST(transfer_hakki - 1, 0)

@@ -29,27 +29,25 @@
         <div class="kart" th:if="${ozet != null}">
             <h2 style="margin-top:0">Puan dökümü</h2>
             <p class="aciklama">Puanlar hafta kapanışında yalnızca o haftanın maç olaylarından, sezonun puan kurallarıyla hesaplandı.
-                Yedekler sayılmaz; kaptanın puanı iki katına çıkar.</p>
+                Her hücrede olay sayısı ve parantez içinde o olaydan gelen puan var. Yedekler sayılmaz; kaptanın puanı iki katına çıkar.</p>
             <table class="tablo">
-                <thead><tr><th></th><th>Mevki</th><th>Oyuncu</th><th class="sayi">Dk</th><th class="sayi">Gol</th><th class="sayi">Asist</th>
-                    <th class="sayi">Gol yememe</th><th class="sayi">Kurtarış</th><th class="sayi">Pen. kurt.</th><th class="sayi">Pen. kaç.</th>
-                    <th class="sayi">Sarı</th><th class="sayi">Kırmızı</th><th class="sayi">KK gol</th>
+                <thead><tr><th></th><th>Mevki</th><th>Oyuncu</th><th class="sayi">Dakika</th><th class="sayi">Gol</th><th class="sayi">Asist</th>
+                    <th class="sayi">Gol yememe</th><th class="sayi">Kurtarış</th><th class="sayi">Penaltı (kurt./kaç.)</th>
+                    <th class="sayi">Kart (sarı/kırmızı)</th><th class="sayi">KK gol</th>
                     <th class="sayi">Puan</th><th class="sayi">Sayılan</th></tr></thead>
                 <tbody>
                 <tr th:each="d : ${detay}" th:classappend="${d.kaptan_mi} ? 'vurgu'" th:style="${!d.ilk11_mi} ? 'opacity:.55'">
                     <td th:text="${d.kaptan_mi} ? 'K' : (${d.ilk11_mi} ? '' : 'yedek')"></td>
                     <td><span class="etiket" th:classappend="${d.mevki}" th:text="${d.mevki}"></span></td>
                     <td th:text="${d.ad_soyad}"></td>
-                    <td class="sayi" th:text="${d.dakika}"></td>
-                    <td class="sayi" th:text="${d.gol}"></td>
-                    <td class="sayi" th:text="${d.asist}"></td>
-                    <td class="sayi" th:text="${d.gol_yememe}"></td>
-                    <td class="sayi" th:text="${d.kurtaris}"></td>
-                    <td class="sayi" th:text="${d.pen_kurtarma}"></td>
-                    <td class="sayi" th:text="${d.pen_kacirma}"></td>
-                    <td class="sayi" th:text="${d.sari}"></td>
-                    <td class="sayi" th:text="${d.kirmizi}"></td>
-                    <td class="sayi" th:text="${d.kendi_kalesine}"></td>
+                    <td class="sayi" th:text="${d.dakika > 0} ? ${d.dakika} + ' (' + ${d.p_dakika} + ')' : '—'"></td>
+                    <td class="sayi" th:text="${d.gol > 0} ? ${d.gol} + ' (' + ${d.p_gol} + ')' : ''"></td>
+                    <td class="sayi" th:text="${d.asist > 0} ? ${d.asist} + ' (' + ${d.p_asist} + ')' : ''"></td>
+                    <td class="sayi" th:text="${d.gol_yememe > 0} ? '✓ (' + ${d.p_gol_yememe} + ')' : ''"></td>
+                    <td class="sayi" th:text="${d.kurtaris > 0} ? ${d.kurtaris} + ' (' + ${d.p_kurtaris} + ')' : ''"></td>
+                    <td class="sayi" th:text="${d.pen_kurtarma + d.pen_kacirma > 0} ? ${d.pen_kurtarma} + '/' + ${d.pen_kacirma} + ' (' + ${d.p_penalti} + ')' : ''"></td>
+                    <td class="sayi" th:text="${d.sari + d.kirmizi > 0} ? ${d.sari} + '/' + ${d.kirmizi} + ' (' + ${d.p_kart} + ')' : ''"></td>
+                    <td class="sayi" th:text="${d.kendi_kalesine > 0} ? ${d.kendi_kalesine} + ' (' + ${d.p_kendi_kalesine} + ')' : ''"></td>
                     <td class="sayi" th:text="${d.ham_puan}"></td>
                     <td class="sayi"><b th:text="${d.sayilan_puan}"></b></td>
                 </tr>

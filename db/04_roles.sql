@@ -10,26 +10,40 @@
 -- Son kullanicilar bu rollerin sifrelerini bilmez; sifreler yalnizca uygulamanin
 -- yapilandirmasinda durur. Gelistirme sifresi: derbyday (canli ortamda degistirilir).
 --
--- Tekrar calistirilabilir: once rolleri ve yetkilerini temizler.
+-- Tekrar calistirilabilir: roller yoksa olusturulur, varsa bu veritabanindaki
+-- yetkileri temizlenip asagidaki yetkiler yeniden verilir. Roller kume (cluster)
+-- duzeyindedir; DROP ROLE kullanilmadigi icin rolun baska bir veritabaninda
+-- (or. testlerin kullandigi kopya) yetkisi olsa da betik calisir.
+-- 03_views.sql yeniden calistirilirsa gorunumlerin yetkileri icin bu betik de
+-- yeniden calistirilmalidir.
 -- =====================================================================
 
--- ---------------------------------------------------------------- temizlik
+-- ---------------------------------------------------------------- roller
+-- CREATE ROLE dd_giris, dd_kullanici, dd_editor, dd_analist  LOGIN PASSWORD 'derbyday';
+-- CREATE ROLE dd_yonetici LOGIN PASSWORD 'derbyday' BYPASSRLS;   -- tum takimlara yazar
 DO $$
 DECLARE r text;
 BEGIN
     FOREACH r IN ARRAY ARRAY['dd_giris','dd_kullanici','dd_editor','dd_yonetici','dd_analist'] LOOP
         IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
-            EXECUTE format('DROP OWNED BY %I', r);      -- bu veritabanindaki yetkilerini kaldirir
-            EXECUTE format('DROP ROLE %I', r);
+            EXECUTE format('DROP OWNED BY %I', r);      -- yalnizca bu veritabanindaki yetkilerini kaldirir
+        ELSE
+            EXECUTE format('CREATE ROLE %I', r);
         END IF;
+        EXECUTE format('ALTER ROLE %I LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE', r, 'derbyday');
+        EXECUTE format('ALTER ROLE %I %s', r, CASE WHEN r = 'dd_yonetici' THEN 'BYPASSRLS' ELSE 'NOBYPASSRLS' END);
     END LOOP;
 END $$;
 
-CREATE ROLE dd_giris     LOGIN PASSWORD 'derbyday';
-CREATE ROLE dd_kullanici LOGIN PASSWORD 'derbyday';
-CREATE ROLE dd_editor    LOGIN PASSWORD 'derbyday';
-CREATE ROLE dd_yonetici  LOGIN PASSWORD 'derbyday' BYPASSRLS;   -- tum takimlara yazar
-CREATE ROLE dd_analist   LOGIN PASSWORD 'derbyday';
+-- Sunucu mesajlari Turkce yerel ayarda Turkcelesir. Uygulama hatalari SQLSTATE ve kisit adiyla
+-- cevirir; mesaj metnine bakan birkac durum (silme engeli, RLS) icin uygulama rollerinin oturumlari
+-- her yerel ayarda ayni (cevrilmemis) mesajlari alsin. lc_messages yalnizca super kullanicinin
+-- ayarlayabildigi bir parametre oldugu icin role burada (postgres ile) baglanir.
+ALTER ROLE dd_giris     SET lc_messages TO 'C';
+ALTER ROLE dd_kullanici SET lc_messages TO 'C';
+ALTER ROLE dd_editor    SET lc_messages TO 'C';
+ALTER ROLE dd_yonetici  SET lc_messages TO 'C';
+ALTER ROLE dd_analist   SET lc_messages TO 'C';
 
 -- Varsayilan olarak kimse hicbir seye erisemesin; her rol yalnizca asagida verileni alir
 REVOKE ALL ON ALL TABLES    IN SCHEMA public FROM PUBLIC;

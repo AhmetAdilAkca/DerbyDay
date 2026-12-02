@@ -21,6 +21,12 @@
                 <option th:each="m : ${#strings.arraySplit('KL,DF,OS,FV', ',')}" th:value="${m}" th:text="${m}" th:selected="${m == mevki}"></option>
             </select>
         </label>
+        <label>Kulüp
+            <select name="kulup">
+                <option value="">Tümü</option>
+                <option th:each="k : ${kulupler}" th:value="${k.kulup_id}" th:text="${k.ad}" th:selected="${k.kulup_id == kulup}"></option>
+            </select>
+        </label>
         <label>En yüksek fiyat <input name="maxFiyat" type="number" step="0.1" min="4" th:value="${maxFiyat}"></label>
         <label>Sırala
             <select name="sirala">
@@ -52,7 +58,9 @@
                     <form th:unless="${kadromdakiler.contains(p.oyuncu_id) or hafta == null}" method="post"
                           th:action="@{/transfer/yap}" class="satir-ici">
                         <input type="hidden" name="giren" th:value="${p.oyuncu_id}">
-                        <input type="hidden" name="geri" th:value="'?mevki=' + ${mevki ?: ''} + '&sirala=' + ${sirala}">
+                        <input type="hidden" name="hafta" th:value="${hafta.hafta_id}">
+                        <input type="hidden" name="geri" th:value="'?mevki=' + ${mevki ?: ''} + '&kulup=' + ${kulup ?: ''}
+                               + '&maxFiyat=' + ${maxFiyat ?: ''} + '&sirala=' + ${sirala}">
                         <select name="cikan">
                             <option th:each="k : ${kadromMevkiye.get(p.mevki)}" th:value="${k.oyuncu_id}"
                                     th:text="${k.ad_soyad} + ' (' + ${k.guncel_fiyat} + ')'"></option>

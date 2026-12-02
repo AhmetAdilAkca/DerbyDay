@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr">
+<head th:replace="~{parcalar :: head('Fikstür')}"></head>
+<body>
+<nav th:replace="~{parcalar :: menu('veri')}"></nav>
+<main>
+    <div th:replace="~{parcalar :: mesajlar}"></div>
+    <h1>Veri Yönetimi</h1>
+    <div class="sekmeler">
+        <a th:href="@{/editor/veri}">Kulüpler ve oyuncular</a>
+        <a class="aktif" th:href="@{/editor/fikstur}">Fikstür</a>
+    </div>
+    <p class="aciklama">Editör fikstüre maç ekler, maçın başlama zamanını değiştirir ve oynanmamış maçı çıkarır. Bir kulüp haftada tek maç
+        yapar. Ertelenen maç turunu (haftasını) korur: yeni tarihi girildiğinde yeniden PLANLANDI olur. Kapanmış (TAMAMLANDI)
+        haftanın fikstürü değiştirilemez (kural 12). Sonuç girişi Maç Merkezi'ndedir.</p>
+
+    <form method="get" th:action="@{/editor/fikstur}" class="kart">
+        <label>Hafta
+            <select name="hafta" onchange="this.form.submit()">
+                <option th:each="h : ${haftalar}" th:value="${h.hafta_id}" th:selected="${h.hafta_id == secili}"
+                        th:text="${h.hafta_no} + '. hafta · ' + ${h.durum}"></option>
+            </select>
+        </label>
+        <span th:if="${seciliHafta != null}" class="etiket" th:classappend="${seciliHafta.durum}" th:text="${seciliHafta.durum}"></span>
+    </form>
+
+    <div class="kart">
+        <table class="tablo">
+            <thead><tr><th>Başlama zamanı</th><th>Ev</th><th>Deplasman</th><th>Durum</th><th class="sayi">Skor</th><th>İşlem</th></tr></thead>
+            <tbody>
+            <tr th:each="m : ${maclar}">
+                <td>
+                    <form th:if="${m.durum != 'OYNANDI' and seciliHafta.durum != 'TAMAMLANDI'}" method="post"
+                          th:action="@{/editor/fikstur/mac/{id}/zaman(id=${m.mac_id})}" class="satir-ici">
+                        <input type="hidden" name="hafta" th:value="${secili}">
+                        <input type="datetime-local" name="zaman" required
+                               th:value="${#dates.format(m.baslama_zamani, 'yyyy-MM-dd''T''HH:mm')}">
+                        <button type="submit" class="ikincil" th:text="${m.durum == 'ERTELENDI'} ? 'Yeniden planla' : 'Kaydet'"></button>
+                    </form>
+                    <span th:unless="${m.durum != 'OYNANDI' and seciliHafta.durum != 'TAMAMLANDI'}"
+                          th:text="${#dates.format(m.baslama_zamani, 'dd.MM.yyyy HH:mm')}"></span>
+                </td>
+                <td th:text="${m.ev}"></td>
+                <td th:text="${m.deplasman}"></td>
+                <td><span class="etiket" th:classappend="${m.durum}" th:text="${m.durum}"></span></td>
+                <td class="sayi" th:text="${m.ev_skor != null} ? ${m.ev_skor} + ' - ' + ${m.dep_skor} : ''"></td>
+                <td>
+                    <form th:if="${m.durum != 'OYNANDI' and seciliHafta.durum != 'TAMAMLANDI'}" method="post"
+                          th:action="@{/editor/fikstur/mac/{id}/sil(id=${m.mac_id})}" class="satir-ici">
+                        <input type="hidden" name="hafta" th:value="${secili}">
+                        <button type="submit" class="tehlike">Fikstürden çıkar</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+        <p class="soluk" th:if="${#lists.isEmpty(maclar)}">Bu haftada maç yok.</p>
+    </div>
+
+    <div class="kart" th:if="${seciliHafta != null and seciliHafta.durum != 'TAMAMLANDI'}">
+        <h2 style="margin-top:0" th:text="${seciliHafta.hafta_no} + '. haftaya maç ekle'"></h2>
+        <form method="post" th:action="@{/editor/fikstur/mac}" class="form-izgara">
+            <input type="hidden" name="hafta" th:value="${secili}">
+            <label>Ev sahibi
+                <select name="ev"><option th:each="k : ${kulupler}" th:value="${k.kulup_id}" th:text="${k.ad}"></option></select>
+            </label>
+            <label>Deplasman
+                <select name="dep"><option th:each="k : ${kulupler}" th:value="${k.kulup_id}" th:text="${k.ad}"></option></select>
+            </label>
+            <label>Başlama zamanı <input type="datetime-local" name="zaman" required></label>
+            <button type="submit">Ekle</button>
+        </form>
+    </div>
+</main>
+</body>
+</html>

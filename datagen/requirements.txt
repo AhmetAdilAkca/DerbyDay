@@ -1,0 +1,3 @@
+# Sentetik veri ureticisi (generate.py) bagimliliklari: pip install -r requirements.txt
+# Surum sabit: Faker isim/adres listeleri surumden surume degisir; ayni tohumla ayni veri icin.
+Faker==40.63.0

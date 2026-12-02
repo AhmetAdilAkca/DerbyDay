@@ -2,6 +2,7 @@ package web;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
  * DerbyDay - uc katmanli web uygulamasi:
@@ -12,6 +13,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * Calistirma: calistir.bat  ya da  mvn spring-boot:run   ->  http://localhost:8080
  */
 @SpringBootApplication
+@EnableScheduling                  // zamanlanmis gorevler: web.Zamanlayici
 public class DerbyDayApplication {
     public static void main(String[] args) {
         SpringApplication.run(DerbyDayApplication.class, args);

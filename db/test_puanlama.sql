@@ -1,10 +1,14 @@
 -- DerbyDay - Puanlama ve gorunum testi
--- Bos bir veritabaninda 01, 02, 03 calistirildiktan sonra calistirilir.
+-- Bos bir veritabaninda 01, 02, 03 calistirildiktan sonra (toplu yuklemeden ONCE) calistirilir.
+-- Tek transaction'dir ve ROLLBACK ile biter: veritabaninda hicbir satir birakmaz. Sonuclari
+-- asagidaki beklenen degerlerle kendisi karsilastirir; tutmazsa hata verir.
 -- Beklenen: kl_A 2, df_A -1, os_A 10, fv_A 7, kl_B 8, df_B 0, fv_B 5, os_B -1 (hafta 1);
 --           kl_A 6, os_A 1, df_B 6, fv_B 2 (hafta 2); ertelenen mactaki os_C puan almaz.
 --           Takim puanlari T1: 31, 13  T2: 5 (-4 transfer cezasi dahil), 10. H2H: T1 6 puan.
 
 \set ON_ERROR_STOP 1
+\encoding UTF8
+BEGIN;
 INSERT INTO Kulup(ad,kisa_ad) VALUES ('A','AAA'),('B','BBB'),('C','CCC'),('D','DDD');
 INSERT INTO Oyuncu(oyuncu_id,ad_soyad,mevki,guncel_fiyat,kulup_id) VALUES
  (1,'kl_A','KL',5,1),(2,'df_A','DF',5,1),(3,'os_A','OS',8,1),(4,'fv_A','FV',9,1),(5,'fv_A2','FV',5,1),
@@ -56,3 +60,30 @@ SELECT lig_adi, takim_adi, toplam_puan, sira FROM v_klasik_siralama;
 SELECT takim_adi, oynanan, galibiyet, beraberlik, maglubiyet, fantezi_puani, puan, sira FROM v_h2h_puan_durumu;
 \echo '== v_oyuncu_sezon_istatistik'
 SELECT ad_soyad, mac, dakika, gol, asist, sari, kirmizi, toplam_puan, sahiplik_yuzde FROM v_oyuncu_sezon_istatistik ORDER BY oyuncu_id;
+
+-- Kendi kendini dogrulama: hesaplanan degerler elle hesaplanan beklenen degerlerle ayni mi?
+DO $$
+DECLARE bulunan text;
+BEGIN
+    SELECT string_agg(o.ad_soyad || ':' || p.hafta_id || ':' || p.puan, ',' ORDER BY p.hafta_id, p.oyuncu_id)
+      INTO bulunan FROM v_oyuncu_hafta_puani p JOIN Oyuncu o USING (oyuncu_id);
+    IF bulunan IS DISTINCT FROM 'kl_A:1:2,df_A:1:-1,os_A:1:10,fv_A:1:7,kl_B:1:8,df_B:1:0,fv_B:1:5,os_B:1:-1,kl_A:2:6,os_A:2:1,df_B:2:6,fv_B:2:2' THEN
+        RAISE EXCEPTION 'oyuncu puanlari beklenenden farkli: %', bulunan;
+    END IF;
+    SELECT string_agg(takim_id || ':' || hafta_id || ':' || puan, ',' ORDER BY hafta_id, takim_id)
+      INTO bulunan FROM TakimHaftaPuani;
+    IF bulunan IS DISTINCT FROM '1:1:31,2:1:5,1:2:13,2:2:10' THEN
+        RAISE EXCEPTION 'takim puanlari beklenenden farkli: %', bulunan;
+    END IF;
+    SELECT string_agg(takim_adi || ':' || galibiyet || ':' || puan || ':' || sira, ',' ORDER BY sira)
+      INTO bulunan FROM v_h2h_puan_durumu;
+    IF bulunan IS DISTINCT FROM 'T1:2:6:1,T2:0:0:2' THEN
+        RAISE EXCEPTION 'H2H puan durumu beklenenden farkli: %', bulunan;
+    END IF;
+    IF EXISTS (SELECT 1 FROM v_oyuncu_hafta_puani
+               WHERE puan <> p_dakika + p_gol + p_asist + p_gol_yememe + p_kurtaris + p_penalti + p_kart + p_kendi_kalesine) THEN
+        RAISE EXCEPTION 'olay bazli puan dokumu toplam puanla tutmuyor';
+    END IF;
+    RAISE NOTICE 'test_puanlama: 12 oyuncu puani, 4 takim puani ve H2H puan durumu beklenen degerlerle ayni.';
+END $$;
+ROLLBACK;

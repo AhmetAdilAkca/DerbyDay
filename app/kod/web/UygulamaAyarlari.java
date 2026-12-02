@@ -68,11 +68,15 @@ public class UygulamaAyarlari implements WebMvcConfigurer {
 
     @Bean
     public AnalitikServisi analitikServisi(Db db) {
-        InputStream sorgular = getClass().getResourceAsStream("/sql/06_queries.sql");
-        if (sorgular == null) {
-            throw new IllegalStateException("sql/06_queries.sql bulunamadi (pom.xml ../db klasorunu kopyalar)");
+        return new AnalitikServisi(db, kaynak("/sql/06_queries.sql"), kaynak("/sql/07_explain_sorgular.sql"));
+    }
+
+    private InputStream kaynak(String yol) {
+        InputStream in = getClass().getResourceAsStream(yol);
+        if (in == null) {
+            throw new IllegalStateException(yol + " bulunamadi (pom.xml ../db klasorundeki sorgu dosyalarini kopyalar)");
         }
-        return new AnalitikServisi(db, sorgular);
+        return in;
     }
 
     @Override

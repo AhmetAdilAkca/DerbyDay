@@ -13,6 +13,7 @@ import java.util.Map;
 
 /** Liglerim menusu: ozel lig kurma, davet koduyla katilma, ayrilma, siralama, H2H fiksturu. */
 @Controller
+@Yetki("KULLANICI")
 public class LigDenetleyici {
 
     private final LigServisi lig;
@@ -52,6 +53,10 @@ public class LigDenetleyici {
         if (takim == null) return "redirect:/takim";
         int takimId = Db.i(takim.get("takim_id"));
         Map<String, Object> l = lig.lig(id);
+        // Ozel liglere yalnizca davet koduyla girilir (kural 10): uye olmayan, ligin sayfasini ve davet kodunu goremez
+        if (l == null || !lig.uyeMi(id, takimId)) {
+            throw new IsKuraliHatasi("Bu ligin üyesi değilsiniz; özel liglere davet koduyla katılabilirsiniz.");
+        }
         model.addAttribute("lig", l);
         model.addAttribute("takim", takim);
         boolean h2h = "H2H".equals(l.get("lig_formati"));

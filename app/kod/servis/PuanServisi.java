@@ -43,6 +43,10 @@ public class PuanServisi {
                        COALESCE(p.pen_kurtarma, 0) AS pen_kurtarma, COALESCE(p.pen_kacirma, 0) AS pen_kacirma,
                        COALESCE(p.sari, 0) AS sari, COALESCE(p.kirmizi, 0) AS kirmizi,
                        COALESCE(p.kendi_kalesine, 0) AS kendi_kalesine,
+                       COALESCE(p.p_dakika, 0) AS p_dakika, COALESCE(p.p_gol, 0) AS p_gol, COALESCE(p.p_asist, 0) AS p_asist,
+                       COALESCE(p.p_gol_yememe, 0) AS p_gol_yememe, COALESCE(p.p_kurtaris, 0) AS p_kurtaris,
+                       COALESCE(p.p_penalti, 0) AS p_penalti, COALESCE(p.p_kart, 0) AS p_kart,
+                       COALESCE(p.p_kendi_kalesine, 0) AS p_kendi_kalesine,
                        d.ham_puan, d.sayilan_puan
                 FROM v_takim_hafta_detay d
                 LEFT JOIN v_oyuncu_hafta_puani p ON p.oyuncu_id = d.oyuncu_id AND p.hafta_id = d.hafta_id

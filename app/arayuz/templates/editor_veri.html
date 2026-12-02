@@ -6,6 +6,10 @@
 <main>
     <div th:replace="~{parcalar :: mesajlar}"></div>
     <h1>Veri Yönetimi</h1>
+    <div class="sekmeler">
+        <a class="aktif" th:href="@{/editor/veri}">Kulüpler ve oyuncular</a>
+        <a th:href="@{/editor/fikstur}">Fikstür</a>
+    </div>
     <p class="aciklama">Editör kulüp ve oyuncu ekler, oyuncunun kulübünü değiştirir. Başlangıç fiyatı yalnızca eklerken belirlenir;
         sonrasında fiyatı yalnızca gece güncellemesi değiştirir. Mevki ve güncel fiyat güncellemesi veritabanı rolünde kapalıdır.
         Puan geçmişi olan oyuncu silinemez (ON DELETE RESTRICT).</p>
@@ -17,6 +21,15 @@
                     <td><a th:href="@{/editor/veri(kulup=${k.kulup_id})}" th:text="${k.ad}"></a></td>
                     <td th:text="${k.kisa_ad}"></td>
                     <td class="sayi" th:text="${k.oyuncu_sayisi}"></td>
+                    <td>
+                        <form method="post" th:action="@{/editor/kulup/{id}/sil(id=${k.kulup_id})}" class="satir-ici"
+                              th:attr="onsubmit='return confirm(&quot;' + ${k.ad} + ' silinsin mi? Maçı olan kulüp silinemez (ON DELETE RESTRICT).&quot;)'">
+                            <button type="submit" class="ikincil" title="Kulübü sil">×</button>
+                        </form>
+                    </td>
+                </tr>
+                <tr th:classappend="${serbest} ? 'vurgu'">
+                    <td colspan="4"><a th:href="@{/editor/veri(serbest=true)}">Serbest oyuncular (kulübü olmayan)</a></td>
                 </tr>
             </table>
             <h2>Kulüp ekle</h2>

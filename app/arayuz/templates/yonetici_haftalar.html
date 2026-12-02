@@ -11,7 +11,9 @@
         <div class="kart">
             <h2 style="margin-top:0">1. Transfer kilidi</h2>
             <p class="aciklama">Açık hafta KILITLI olur, tüm takımlara +1 ücretsiz transfer hakkı eklenir (en fazla 5),
-                kadrolar sonraki haftaya kopyalanır ve sonraki haftanın transfer dönemi açılır. Tek transaction.</p>
+                kadrolar sonraki haftaya kopyalanır ve sonraki haftanın transfer dönemi açılır. Tek transaction.
+                <span th:text="${zamanlayici.kilit()} ? 'Zamanlayıcı açık: transfer kapanışı gelen hafta kendiliğinden kilitlenir.'
+                      : 'Kapanışta kendiliğinden kilit kapalı (derbyday.zamanlayici.transfer-kilidi); kilit bu düğmeyle yapılır.'"></span></p>
             <form method="post" th:action="@{/yonetici/kilit}"
                   onsubmit="return confirm('Açık haftanın transferleri kilitlensin mi?')">
                 <button type="submit">Transferleri kilitle</button>
@@ -24,10 +26,17 @@
         </div>
         <div class="kart">
             <h2 style="margin-top:0">3. Gece fiyat güncellemesi</h2>
-            <p class="aciklama" th:text="'Son fiyat günü ' + ${#dates.format(fiyat.son_fiyat_tarihi, 'dd.MM.yyyy')}
-                + ', o günün transfer sayısı ' + ${fiyat.o_gunun_transferi} + ', eşik (takım sayısının %1’i) ' + ${fiyat.esik} + '.'"></p>
-            <form method="post" th:action="@{/yonetici/fiyat}">
-                <button type="submit">Fiyat güncellemesini çalıştır</button>
+            <p class="aciklama" th:text="'Fiyatı yazılmış son gün ' + ${#dates.format(fiyat.son_fiyat_tarihi, 'dd.MM.yyyy')}
+                + ' (o günün transfer sayısı ' + ${fiyat.o_gunun_transferi} + ', eşik: takım sayısının %1’i = ' + ${fiyat.esik} + ').
+                Her çalıştırma bitmiş ama işlenmemiş en eski günün gecesini tek transaction’da işler; bugünün gecesi gün bitince işlenir.'"></p>
+            <p class="aciklama" th:text="${zamanlayici.fiyat()} ? 'Zamanlayıcı açık: her gece 00:05’te ve uygulama açılışında bekleyen geceler işlenir.'
+                  : 'Zamanlayıcı kapalı (derbyday.zamanlayici.fiyat); geceler bu düğmelerle işlenir.'"></p>
+            <form method="post" th:action="@{/yonetici/fiyat}" class="satir-ici">
+                <button type="submit">Bir geceyi işle</button>
+            </form>
+            <form method="post" th:action="@{/yonetici/fiyat}" class="satir-ici">
+                <input type="hidden" name="hepsi" value="true">
+                <button type="submit" class="ikincil">Bekleyen tüm geceleri işle</button>
             </form>
         </div>
     </div>

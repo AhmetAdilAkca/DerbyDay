@@ -1,0 +1,8 @@
+# Metin dosyalari depoda LF
+* text=auto
+# Windows betikleri her ortamda CRLF satir sonlariyla cikar (cmd.exe LF ile etiketleri bozabilir)
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.png binary
+*.pdf binary
+*.zip binary

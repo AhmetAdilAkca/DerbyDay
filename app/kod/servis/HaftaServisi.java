@@ -45,20 +45,38 @@ public class HaftaServisi {
 
     // ================================================================= transaction 7: transfer kilidi
 
+    /** Yonetici ekranindan: acik hafta, kapanisi beklenmeden kilitlenir. */
+    public String transferKilidi() {
+        return transferKilidi(false);
+    }
+
     /**
      * Acik hafta KILITLI olur; tum takim satirlari kilitlenip transfer haklari +1 (en fazla 5)
      * eklenir; kadrolar sonraki haftaya kopyalanir; sonraki haftanin transfer donemi acilir.
      * ROLLBACK: kopyalanan kadro satiri sayisi beklenenle tutmuyor ya da sonraki hafta zaten acik.
+     * <p>
+     * Hafta satirlari FOR NO KEY UPDATE ile kilitlenir: bu kilit, ayni anda suren bir transferin
+     * Transfer.hafta_id yabanci anahtar denetiminin aldigi FOR KEY SHARE kilidiyle cakismaz. (FOR UPDATE
+     * cakisirdi: transfer Hafta satirini, kilit de transferin tuttugu takim satirini bekler ve kilitlenme
+     * (deadlock) olusurdu.) Boylece suren transfer kadro kopyasindan once biter ya da takim satirini
+     * kilitten sonra alip haftayi KILITLI gorerek geri alinir.
+     *
+     * @param zamanlanmis true ise yalnizca transfer kapanisi gecmis acik hafta kilitlenir; yoksa null doner
      */
-    public String transferKilidi() {
+    public String transferKilidi(boolean zamanlanmis) {
         return db.islem(Rol.YONETICI, null, c -> {
+            Db.tek(c, "SELECT pg_advisory_xact_lock(372, 7)");     // suren kadro olusturmalar biter, yenileri bekler
             Map<String, Object> h = Db.tek(c, """
-                    SELECT hafta_id, sezon_id, hafta_no FROM Hafta WHERE durum = 'ACIK'
-                    ORDER BY hafta_no LIMIT 1 FOR UPDATE""");
-            if (h == null) throw new IsKuraliHatasi("Transfer dönemi açık bir hafta yok.");
+                    SELECT hafta_id, sezon_id, hafta_no FROM Hafta
+                    WHERE durum = 'ACIK' AND (NOT ? OR transfer_kapanis <= now())
+                    ORDER BY hafta_no LIMIT 1 FOR NO KEY UPDATE""", zamanlanmis);
+            if (h == null) {
+                if (zamanlanmis) return null;
+                throw new IsKuraliHatasi("Transfer dönemi açık bir hafta yok.");
+            }
             int haftaId = Db.i(h.get("hafta_id"));
             Map<String, Object> sonraki = Db.tek(c, """
-                    SELECT hafta_id, durum FROM Hafta WHERE sezon_id = ? AND hafta_no = ? FOR UPDATE""",
+                    SELECT hafta_id, durum FROM Hafta WHERE sezon_id = ? AND hafta_no = ? FOR NO KEY UPDATE""",
                     h.get("sezon_id"), Db.i(h.get("hafta_no")) + 1);
             if (sonraki != null && !"BEKLIYOR".equals(sonraki.get("durum"))) {
                 throw new IsKuraliHatasi("Sonraki hafta zaten açık; kilit geri alındı.");
@@ -97,7 +115,8 @@ public class HaftaServisi {
      */
     public String haftaKapat(int haftaId) {
         return db.islem(Rol.YONETICI, null, c -> {
-            Map<String, Object> h = Db.tek(c, "SELECT hafta_no, durum FROM Hafta WHERE hafta_id = ? FOR UPDATE", haftaId);
+            // Mac Merkezi islemleri haftanin satirini FOR SHARE ile tutar; kapanis onlar bitene kadar bekler
+            Map<String, Object> h = Db.tek(c, "SELECT hafta_no, durum FROM Hafta WHERE hafta_id = ? FOR NO KEY UPDATE", haftaId);
             if (h == null) throw new IsKuraliHatasi("Hafta bulunamadı.");
             if (!"KILITLI".equals(h.get("durum"))) {
                 throw new IsKuraliHatasi("Yalnızca transferleri kilitlenmiş hafta kapatılabilir (durum: " + h.get("durum") + ").");
@@ -121,16 +140,26 @@ public class HaftaServisi {
 
     // ================================================================= transaction 9: gece fiyat guncellemesi
 
+    /** Fiyati yazilmis son gun (gece guncellemesi bu gunun gecesini henuz islememistir). */
+    public LocalDate sonFiyatGunu() {
+        Object t = db.tek(Rol.YONETICI, "SELECT MAX(tarih) AS t FROM OyuncuFiyatGecmisi").get("t");
+        return t == null ? null : ((java.sql.Date) t).toLocalDate();
+    }
+
     /**
      * Ara Rapor Bolum 7'deki kume islemi: o gunun net talebi takim sayisinin %1'ini
      * asan oyuncunun fiyati 0,1 artar / azalir (en az 4,0); ertesi gunun fiyati yazilir.
-     * Hata olursa hicbir oyuncunun fiyati degismez.
+     * Hata olursa hicbir oyuncunun fiyati degismez. Her cagri, bitmis ama islenmemis en eski
+     * gunun gecesini isler; bugun bitmeden bugunun gecesi islenmez (transfer o gunun fiyatiyla yapilir, kural 9).
      */
     public String geceFiyatGuncellemesi() {
         return db.islem(Rol.YONETICI, null, c -> {
+            // ayni gecenin iki kez islenmemesi icin (zamanlayici ile yonetici ayni anda) islem siraya girer
+            Db.tek(c, "SELECT pg_advisory_xact_lock(372, 9)");
             LocalDate gun = ((java.sql.Date) Db.tek(c, "SELECT MAX(tarih) AS t FROM OyuncuFiyatGecmisi").get("t")).toLocalDate();
-            if (gun.isAfter(LocalDate.now())) {
-                throw new IsKuraliHatasi("Bugünün (" + LocalDate.now() + ") güncellemesi zaten yapılmış; son fiyat tarihi " + gun + ".");
+            if (!gun.isBefore(LocalDate.now())) {
+                throw new IsKuraliHatasi("İşlenecek gece yok: fiyatlar " + gun + " gününe kadar yazılmış; bugünün ("
+                        + LocalDate.now() + ") gecesi gün bitince (zamanlayıcı her gece 00:05'te) işlenir.");
             }
             Object esik = Db.tek(c, "SELECT COUNT(*) * 0.01 AS e FROM FanteziTakim").get("e");
             int degisen = Db.guncelle(c, """
@@ -153,6 +182,17 @@ public class HaftaServisi {
             return gun + " gecesi: " + degisen + " oyuncunun fiyatı değişti, " + gun.plusDays(1) + " için "
                     + yazilan + " fiyat kaydı yazıldı.";
         });
+    }
+
+    /** Kacirilan (bitmis ama islenmemis) butun geceleri sirayla isler; her gece ayri bir transaction'dir. */
+    public String bekleyenGeceleriIsle() {
+        int n = 0;
+        String son = null;
+        for (LocalDate g = sonFiyatGunu(); g != null && g.isBefore(LocalDate.now()) && n < 400; g = sonFiyatGunu()) {
+            son = geceFiyatGuncellemesi();
+            n++;
+        }
+        return n == 0 ? null : n + " gecenin fiyat güncellemesi yapıldı (her gece ayrı transaction). Son: " + son;
     }
 
     // ================================================================= diger yonetim islemleri
@@ -182,6 +222,36 @@ public class HaftaServisi {
                          array_position(ARRAY['OYNAMA_1_59','OYNAMA_60','GOL','ASIST','GOL_YEMEME','UC_KURTARIS',
                                               'PENALTI_KURTARMA','PENALTI_KACIRMA','SARI_KART','KIRMIZI_KART',
                                               'KENDI_KALESINE'], p.kural::text)""");
+    }
+
+    /** Yonetici: oyuncu mevkileri; kulupId null ise serbest oyuncular. */
+    public List<Map<String, Object>> oyuncuMevkileri(Integer kulupId) {
+        return db.liste(Rol.YONETICI, """
+                SELECT o.oyuncu_id, o.ad_soyad, o.mevki, k.kisa_ad, o.guncel_fiyat
+                FROM Oyuncu o LEFT JOIN Kulup k ON k.kulup_id = o.kulup_id
+                WHERE (?::int IS NULL AND o.kulup_id IS NULL) OR o.kulup_id = ?::int
+                ORDER BY array_position(ARRAY['KL','DF','OS','FV'], o.mevki::text), o.ad_soyad""", kulupId, kulupId);
+    }
+
+    public List<Map<String, Object>> kulupler() {
+        return db.liste(Rol.YONETICI, "SELECT kulup_id, ad, kisa_ad FROM Kulup ORDER BY ad");
+    }
+
+    /**
+     * Kural 12: oyuncu mevkileri sezon icinde degistirilmez (mevki kotasi, puan kurallari ve gecmis
+     * puanlar mevkiye baglidir). Editor rolunde Oyuncu.mevki guncellemesi zaten kapalidir.
+     */
+    public void mevkiDegistir(int oyuncuId, String mevki) {
+        db.islem(Rol.YONETICI, null, c -> {
+            if (Db.tek(c, """
+                    SELECT 1 FROM Hafta WHERE durum <> 'BEKLIYOR'
+                      AND sezon_id = (SELECT sezon_id FROM Sezon ORDER BY baslangic_tarihi DESC LIMIT 1) LIMIT 1""") != null) {
+                throw new IsKuraliHatasi("Sezon başladı; oyuncu mevkileri sezon içinde değiştirilmez (kural 12).");
+            }
+            int n = Db.guncelle(c, "UPDATE Oyuncu SET mevki = ? WHERE oyuncu_id = ?", mevki, oyuncuId);
+            if (n != 1) throw new IsKuraliHatasi("Oyuncu bulunamadı.");
+            return null;
+        });
     }
 
     /** Kural 12: puan kurallari sezon icinde degistirilmez. */

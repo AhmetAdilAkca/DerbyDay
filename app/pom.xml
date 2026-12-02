@@ -20,6 +20,8 @@
     <properties>
         <java.version>17</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- Uctan uca testler gercek veritabaninin KOPYASINDA calisir (test_calistir.bat olusturur) -->
+        <test.db.url>jdbc:postgresql://localhost:5432/derbyday_test</test.db.url>
     </properties>
 
     <dependencies>
@@ -47,20 +49,29 @@
             <artifactId>jbcrypt</artifactId>
             <version>0.4</version>
         </dependency>
+        <!-- Uctan uca testler (JUnit 5, Spring MockMvc): mvn test -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
         <!-- Sade klasor yapisi: Java kaynaklari kod/, sayfalar ve ayarlar arayuz/ altinda -->
         <sourceDirectory>kod</sourceDirectory>
+        <testSourceDirectory>test</testSourceDirectory>
         <resources>
             <resource>
                 <directory>arayuz</directory>
             </resource>
-            <!-- Analitik sorgular tek kaynaktan: db/06_queries.sql uygulamaya kopyalanir -->
+            <!-- Sorgular tek kaynaktan: S1-S8 (06_queries.sql) ve indeks deneyi sorgulari
+                 U1-U5 (07_explain_sorgular.sql) uygulamaya kopyalanir -->
             <resource>
                 <directory>../db</directory>
                 <includes>
                     <include>06_queries.sql</include>
+                    <include>07_explain_sorgular.sql</include>
                 </includes>
                 <targetPath>sql</targetPath>
             </resource>
@@ -69,6 +80,15 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <derbyday.db.url>${test.db.url}</derbyday.db.url>
+                    </systemPropertyVariables>
+                </configuration>
             </plugin>
         </plugins>
     </build>

@@ -13,8 +13,10 @@ DROP VIEW IF EXISTS v_oyuncu_sezon_istatistik, v_h2h_puan_durumu, v_klasik_siral
 -- ---------------------------------------------------------------------
 -- 1) v_oyuncu_hafta_puani
 --    Yalnizca oynanmis (OYNANDI) maclar ve sahada en az 1 dk kalan oyuncular.
---    Ertelenen mac puana sayilmaz (kural 12). Puan degerleri maçin sezonundaki
+--    Ertelenen mac puana sayilmaz (kural 12). Puan degerleri macin sezonundaki
 --    PuanKurali satirlarindan okunur; hicbir puan sabit kodlanmaz.
+--    p_* sutunlari puanin olay turune gore dokumudur (Puanlarim: hangi oyuncu
+--    hangi olaydan kac puan aldi); puan = p_* sutunlarinin toplami.
 -- ---------------------------------------------------------------------
 CREATE VIEW v_oyuncu_hafta_puani AS
 WITH kural AS (           -- PuanKurali'ni (sezon, mevki) basina tek satira cevir
@@ -66,21 +68,21 @@ mac_bazinda AS (          -- oyuncu x mac: olay dokumu ve puan
            COALESCE(e.sari, 0)           AS sari,
            COALESCE(e.direkt_kirmizi, 0) + COALESCE(e.ikinci_sari, 0) AS kirmizi,
            COALESCE(e.kendi_kalesine, 0) AS kendi_kalesine,
-           -- puan
-             CASE WHEN mk.dakika >= 60 THEN r.p_oyn_60 ELSE r.p_oyn_1_59 END
-           + COALESCE(e.gol, 0)   * r.p_gol
-           + COALESCE(a.asist, 0) * r.p_asist
-           + CASE WHEN mk.dakika >= 60
-                   AND CASE mk.taraf WHEN 'EV' THEN m.dep_skor ELSE m.ev_skor END = 0
-                  THEN r.p_gol_yememe ELSE 0 END
-           + (COALESCE(e.kurtaris, 0) / 3) * r.p_uc_kurtaris        -- her 3 kurtaris (tam bolme)
-           + COALESCE(e.pen_kurtarma, 0)   * r.p_pen_kurtarma
-           + COALESCE(e.pen_kacirma, 0)    * r.p_pen_kacirma
-           + COALESCE(e.sari, 0)           * r.p_sari
-           + COALESCE(e.direkt_kirmizi, 0) * r.p_kirmizi
-           -- ikinci sariden kirmizi: toplam -3 olsun diye ilk sarinin -1'i geri verilir
-           + COALESCE(e.ikinci_sari, 0)    * (r.p_kirmizi - r.p_sari)
-           + COALESCE(e.kendi_kalesine, 0) * r.p_kendi_kalesine      AS puan
+           -- olay turune gore puan
+           CASE WHEN mk.dakika >= 60 THEN r.p_oyn_60 ELSE r.p_oyn_1_59 END          AS p_dakika,
+           COALESCE(e.gol, 0)   * r.p_gol                                            AS p_gol,
+           COALESCE(a.asist, 0) * r.p_asist                                          AS p_asist,
+           CASE WHEN mk.dakika >= 60
+                 AND CASE mk.taraf WHEN 'EV' THEN m.dep_skor ELSE m.ev_skor END = 0
+                THEN r.p_gol_yememe ELSE 0 END                                       AS p_gol_yememe,
+           (COALESCE(e.kurtaris, 0) / 3) * r.p_uc_kurtaris                           AS p_kurtaris,   -- her 3 kurtaris (tam bolme)
+           COALESCE(e.pen_kurtarma, 0) * r.p_pen_kurtarma
+             + COALESCE(e.pen_kacirma, 0) * r.p_pen_kacirma                          AS p_penalti,
+           COALESCE(e.sari, 0)           * r.p_sari
+             + COALESCE(e.direkt_kirmizi, 0) * r.p_kirmizi
+             -- ikinci sariden kirmizi: toplam -3 olsun diye ilk sarinin -1'i geri verilir
+             + COALESCE(e.ikinci_sari, 0) * (r.p_kirmizi - r.p_sari)                 AS p_kart,
+           COALESCE(e.kendi_kalesine, 0) * r.p_kendi_kalesine                        AS p_kendi_kalesine
     FROM MacKadrosu mk
     JOIN Mac    m  ON m.mac_id = mk.mac_id AND m.durum = 'OYNANDI'
     JOIN Hafta  h  ON h.hafta_id = m.hafta_id
@@ -102,7 +104,10 @@ SELECT oyuncu_id, hafta_id, sezon_id,
        SUM(sari)::int                 AS sari,
        SUM(kirmizi)::int              AS kirmizi,
        SUM(kendi_kalesine)::int       AS kendi_kalesine,
-       SUM(puan)::int                 AS puan
+       SUM(p_dakika + p_gol + p_asist + p_gol_yememe + p_kurtaris + p_penalti + p_kart + p_kendi_kalesine)::int AS puan,
+       SUM(p_dakika)::int AS p_dakika, SUM(p_gol)::int AS p_gol, SUM(p_asist)::int AS p_asist,
+       SUM(p_gol_yememe)::int AS p_gol_yememe, SUM(p_kurtaris)::int AS p_kurtaris, SUM(p_penalti)::int AS p_penalti,
+       SUM(p_kart)::int AS p_kart, SUM(p_kendi_kalesine)::int AS p_kendi_kalesine
 FROM mac_bazinda
 GROUP BY oyuncu_id, hafta_id, sezon_id;
 

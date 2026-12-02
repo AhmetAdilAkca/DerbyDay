@@ -11,30 +11,31 @@
 -- Indeksler (05_indexes.sql) bu yuklemeden SONRA olusturulur.
 -- =====================================================================
 \set ON_ERROR_STOP 1
+\encoding UTF8
 \timing on
 
 BEGIN;
 -- gercek futbol katmani
-\copy Kulup              FROM 'csv/kulup.csv'              WITH (FORMAT csv, HEADER true)
-\copy Oyuncu             FROM 'csv/oyuncu.csv'             WITH (FORMAT csv, HEADER true)
-\copy Hafta              FROM 'csv/hafta.csv'              WITH (FORMAT csv, HEADER true)
-\copy Mac                FROM 'csv/mac.csv'                WITH (FORMAT csv, HEADER true)
-\copy MacKadrosu         FROM 'csv/mackadrosu.csv'         WITH (FORMAT csv, HEADER true)
-\copy Olay               FROM 'csv/olay.csv'               WITH (FORMAT csv, HEADER true)
-\copy Gol                FROM 'csv/gol.csv'                WITH (FORMAT csv, HEADER true)
-\copy Kart               FROM 'csv/kart.csv'               WITH (FORMAT csv, HEADER true)
-\copy Degisiklik         FROM 'csv/degisiklik.csv'         WITH (FORMAT csv, HEADER true)
+\copy Kulup              FROM 'csv/kulup.csv'              WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')
+\copy Oyuncu             FROM 'csv/oyuncu.csv'             WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')
+\copy Hafta              FROM 'csv/hafta.csv'              WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')
+\copy Mac                FROM 'csv/mac.csv'                WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')
+\copy MacKadrosu         FROM 'csv/mackadrosu.csv'         WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')
+\copy Olay               FROM 'csv/olay.csv'               WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')
+\copy Gol                FROM 'csv/gol.csv'                WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')
+\copy Kart               FROM 'csv/kart.csv'               WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')
+\copy Degisiklik         FROM 'csv/degisiklik.csv'         WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')
 -- fantezi katmani
-\copy Kullanici          FROM 'csv/kullanici.csv'          WITH (FORMAT csv, HEADER true)
-\copy FanteziTakim       FROM 'csv/fantezitakim.csv'       WITH (FORMAT csv, HEADER true)
-\copy KadroSecimi        FROM 'csv/kadrosecimi.csv'        WITH (FORMAT csv, HEADER true)
-\copy Transfer           FROM 'csv/transfer.csv'           WITH (FORMAT csv, HEADER true)
-\copy Lig                FROM 'csv/lig.csv'                WITH (FORMAT csv, HEADER true)
-\copy GenelLig           FROM 'csv/genellig.csv'           WITH (FORMAT csv, HEADER true)
-\copy OzelLig            FROM 'csv/ozellig.csv'            WITH (FORMAT csv, HEADER true)
-\copy LigUyeligi         FROM 'csv/liguyeligi.csv'         WITH (FORMAT csv, HEADER true)
-\copy LigMaci            FROM 'csv/ligmaci.csv'            WITH (FORMAT csv, HEADER true)
-\copy OyuncuFiyatGecmisi FROM 'csv/oyuncufiyatgecmisi.csv' WITH (FORMAT csv, HEADER true)
+\copy Kullanici          FROM 'csv/kullanici.csv'          WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')
+\copy FanteziTakim       FROM 'csv/fantezitakim.csv'       WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')
+\copy KadroSecimi        FROM 'csv/kadrosecimi.csv'        WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')
+\copy Transfer           FROM 'csv/transfer.csv'           WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')
+\copy Lig                FROM 'csv/lig.csv'                WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')
+\copy GenelLig           FROM 'csv/genellig.csv'           WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')
+\copy OzelLig            FROM 'csv/ozellig.csv'            WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')
+\copy LigUyeligi         FROM 'csv/liguyeligi.csv'         WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')
+\copy LigMaci            FROM 'csv/ligmaci.csv'            WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')
+\copy OyuncuFiyatGecmisi FROM 'csv/oyuncufiyatgecmisi.csv' WITH (FORMAT csv, HEADER true, ENCODING 'UTF8')
 
 -- Mac skorlari gol olaylariyla tutarli mi? (kendi kalesine gol rakibe yazilir)
 DO $$
