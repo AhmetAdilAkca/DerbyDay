@@ -3,71 +3,90 @@
 <head th:replace="~{parcalar :: head('Raporlar')}"></head>
 <body>
 <nav th:replace="~{parcalar :: menu('rapor')}"></nav>
-<main>
-    <h1>Raporlar</h1>
-    <div class="sekmeler">
-        <span class="grup">Analitik sorgular</span>
-        <a th:each="s : ${sorgular}" th:if="${s.analitik()}" th:href="@{/rapor(s=${s.kod()})}"
-           th:text="${s.kod()} + ' ' + ${s.baslik()}" th:classappend="${s.kod() == sorgu.kod()} ? 'aktif'"></a>
+<main th:with="tr=${ {'S1':'Özel lig sıralaması ve sıra değişimi','S2':'En çok seçilen ve kaptan yapılan oyuncular','S3':'Son 5 haftanın en formda oyuncuları','S4':'Fiyat/performans: mevki ortalamasının üstündekiler','S5':'Kötü transferler (lig bazında)','S6':'H2H puan durumu','S7':'90 dakika başına gol katkısı','S8':'Son 4 haftada fiyatı en çok yükselenler','U1':'Haftanın en iyi 10 takımı','U2':'Takımın transfer geçmişi','U3':'Takımın ligleri','U4':'Oyuncu detayı: olaylar ve dakikalar','U5':'Gece güncellemesi: günlük net talep'} }">
+    <h1 style="margin-bottom:20px">Raporlar</h1>
+    <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:20px">
+        <div class="sekmeler" style="margin:0">
+            <span class="grup">Analitik sorgular</span>
+            <a th:each="s : ${sorgular}" th:if="${s.analitik()}" th:href="@{/rapor(s=${s.kod()})}"
+               th:classappend="${s.kod() == sorgu.kod()} ? 'aktif'"><span class="kod" th:text="${s.kod()}"></span><span
+                    th:text="${tr[s.kod()] ?: s.baslik()}"></span></a>
+        </div>
+        <div class="sekmeler" style="margin:0">
+            <span class="grup">İndeks deneyi sorguları</span>
+            <a th:each="s : ${sorgular}" th:unless="${s.analitik()}" th:href="@{/rapor(s=${s.kod()})}"
+               th:classappend="${s.kod() == sorgu.kod()} ? 'aktif'"><span class="kod" th:text="${s.kod()}"></span><span
+                    th:text="${tr[s.kod()] ?: s.baslik()}"></span></a>
+        </div>
     </div>
-    <div class="sekmeler">
-        <span class="grup">İndeks deneyi sorguları</span>
-        <a th:each="s : ${sorgular}" th:unless="${s.analitik()}" th:href="@{/rapor(s=${s.kod()})}"
-           th:text="${s.kod()} + ' ' + ${s.baslik()}" th:classappend="${s.kod() == sorgu.kod()} ? 'aktif'"></a>
-    </div>
-    <p class="aciklama">
-        <span th:text="${sorgu.aciklama()}"></span>
-        <th:block th:if="${!#strings.isEmpty(sorgu.indeksler())}">
-            Hızlandırması beklenen indeks: <b th:text="${sorgu.indeksler()}"></b>.
-        </th:block>
-    </p>
 
-    <form method="get" th:action="@{/rapor}" class="kart form-izgara">
-        <input type="hidden" name="s" th:value="${sorgu.kod()}">
-        <label th:if="${sorgu.parametreler().contains('hafta')}">Hafta no <input name="hafta" type="number" min="1" max="34" th:value="${p.hafta}"></label>
-        <label th:if="${sorgu.parametreler().contains('lig')}">Lig id <input name="lig" type="number" th:value="${p.lig}"></label>
-        <label th:if="${sorgu.parametreler().contains('h2h_lig')}">H2H lig id <input name="h2h_lig" type="number" th:value="${p.h2h_lig}"></label>
-        <button type="submit">Çalıştır</button>
-        <button type="submit" name="plan" value="true" class="ikincil">EXPLAIN ANALYZE</button>
-        <button type="submit" name="karsilastir" value="true" class="ikincil">İndeks etkisi: indeksli / indekssiz</button>
+    <form method="get" th:action="@{/rapor}" class="kart sorgu-basi" style="padding:18px 20px; margin-bottom:24px">
+        <div>
+            <div style="display:flex; align-items:center; gap:10px">
+                <code class="kod-cip koyu" th:text="${sorgu.kod()}"></code>
+                <h2 style="margin:0" th:text="${tr[sorgu.kod()] ?: sorgu.baslik()}"></h2>
+            </div>
+            <div class="meta" th:text="${sorgu.aciklama()}"></div>
+            <div style="margin-top:8px; font-size:14px; color:var(--koyu-gri)" th:if="${!#strings.isEmpty(sorgu.indeksler())}">
+                Hızlandırması beklenen indeks: <code class="kod-cip indeks" th:text="${sorgu.indeksler()}"></code>
+            </div>
+        </div>
+        <div style="display:flex; align-items:flex-end; gap:8px; flex-wrap:wrap; justify-content:flex-end">
+            <input type="hidden" name="s" th:value="${sorgu.kod()}">
+            <label class="alan" th:if="${sorgu.parametreler().contains('hafta')}">Hafta no
+                <input name="hafta" type="number" min="1" max="34" th:value="${p.hafta}" style="width:90px"></label>
+            <label class="alan" th:if="${sorgu.parametreler().contains('lig')}">Lig id
+                <input name="lig" type="number" th:value="${p.lig}" style="width:100px"></label>
+            <label class="alan" th:if="${sorgu.parametreler().contains('h2h_lig')}">H2H lig id
+                <input name="h2h_lig" type="number" th:value="${p.h2h_lig}" style="width:100px"></label>
+            <button type="submit">Çalıştır</button>
+            <button type="submit" name="plan" value="true" class="ikincil">EXPLAIN ANALYZE</button>
+            <button type="submit" name="karsilastir" value="true" class="koyu">İndeks etkisi: indeksli / indekssiz</button>
+        </div>
     </form>
 
     <!-- Indeks etkisi: ayni sorgunun iki plani yan yana -->
     <th:block th:if="${karsilastirma != null}">
-        <h2>İndeks etkisi (EXPLAIN ANALYZE)</h2>
-        <p class="aciklama">Sorgu önce planlayıcının indeks taramaları kapatılarak, sonra normal olarak çalıştırıldı. İndekssiz plan,
-            salt okunur bir transaction içinde <code>SET LOCAL enable_indexscan = off, enable_bitmapscan = off, enable_indexonlyscan = off</code>
-            ile elde edilir (birincil anahtar indeksleri de kullanılmaz); indeksler silinmez, ayarlar transaction bitince eski hâline döner.
-            İndeksleri gerçekten silip yeniden kuran ölçüm: <code>db/07_explain.sql</code>.</p>
-        <div class="kart">
-            <table class="tablo">
-                <thead><tr><th></th><th class="sayi">Tahmini maliyet</th><th class="sayi">Gerçek süre (ms)</th>
-                    <th>Kullanılan indeksler</th><th>Tam taranan tablolar (Seq Scan)</th></tr></thead>
-                <tbody>
-                <tr th:with="pl=${karsilastirma.indekssiz()}">
-                    <td>İndeks taramaları kapalı</td>
-                    <td class="sayi" th:text="${pl.maliyet()}"></td>
-                    <td class="sayi" th:text="${pl.sureMs()}"></td>
-                    <td th:text="${pl.indeksler().isEmpty()} ? '—' : ${#strings.listJoin(pl.indeksler(), ', ')}"></td>
-                    <td th:text="${pl.tamTaramalar().isEmpty()} ? '—' : ${#strings.listJoin(pl.tamTaramalar(), ', ')}"></td>
-                </tr>
-                <tr th:with="pl=${karsilastirma.indeksli()}">
-                    <td>İndeksli</td>
-                    <td class="sayi" th:text="${pl.maliyet()}"></td>
-                    <td class="sayi" th:text="${pl.sureMs()}"></td>
-                    <td th:text="${pl.indeksler().isEmpty()} ? '—' : ${#strings.listJoin(pl.indeksler(), ', ')}"></td>
-                    <td th:text="${pl.tamTaramalar().isEmpty()} ? '—' : ${#strings.listJoin(pl.tamTaramalar(), ', ')}"></td>
-                </tr>
-                <tr>
-                    <td><b>Oran (kapalı / indeksli)</b></td>
-                    <td class="sayi iyi" th:text="${karsilastirma.maliyetOrani()}"></td>
-                    <td class="sayi iyi" th:text="${karsilastirma.sureOrani()}"></td>
-                    <td colspan="2"></td>
-                </tr>
-                </tbody>
-            </table>
+        <h2 style="margin:0; font-size:26px">İndeks etkisi (EXPLAIN ANALYZE)</h2>
+        <details class="vt-notu" style="margin:8px 0 16px"><summary>Veritabanı notu</summary>
+            <p>Sorgu önce planlayıcının indeks taramaları kapatılarak, sonra normal olarak çalıştırıldı. İndekssiz plan,
+                salt okunur bir transaction içinde <code>SET LOCAL enable_indexscan = off, enable_bitmapscan = off, enable_indexonlyscan = off</code>
+                ile elde edilir (birincil anahtar indeksleri de kullanılmaz); indeksler silinmez, ayarlar transaction bitince eski hâline döner.
+                İndeksleri gerçekten silip yeniden kuran ölçüm: <code>db/07_explain.sql</code>.</p></details>
+        <div class="karsilastirma">
+            <div class="kart" th:with="pl=${karsilastirma.indekssiz()}">
+                <div class="plan-baslik kapali">İndeks taramaları kapalı</div>
+                <div class="iki-sayi">
+                    <div><b th:text="${pl.maliyet()}"></b><span>tahmini maliyet</span></div>
+                    <div><b th:text="${pl.sureMs()}"></b><span>gerçek süre (ms)</span></div>
+                </div>
+                <div style="margin-top:14px; font-size:14px; display:flex; flex-direction:column; gap:4px">
+                    <div><span class="soluk">Kullanılan indeksler:</span>
+                        <span th:text="${pl.indeksler().isEmpty()} ? '—' : ${#strings.listJoin(pl.indeksler(), ', ')}"></span></div>
+                    <div><span class="soluk">Tam taranan tablolar (Seq Scan):</span>
+                        <code style="color:#9b2626" th:text="${pl.tamTaramalar().isEmpty()} ? '—' : ${#strings.listJoin(pl.tamTaramalar(), ', ')}"></code></div>
+                </div>
+            </div>
+            <div class="oran-kart">
+                <div class="etiket-ust">Oran (kapalı / indeksli)</div>
+                <div><b th:text="${karsilastirma.maliyetOrani()}"></b><span>tahmini maliyet</span></div>
+                <div><b th:text="${karsilastirma.sureOrani()}"></b><span>gerçek süre</span></div>
+            </div>
+            <div class="kart" th:with="pl=${karsilastirma.indeksli()}">
+                <div class="plan-baslik indeksli">İndeksli</div>
+                <div class="iki-sayi">
+                    <div><b th:text="${pl.maliyet()}"></b><span>tahmini maliyet</span></div>
+                    <div><b th:text="${pl.sureMs()}"></b><span>gerçek süre (ms)</span></div>
+                </div>
+                <div style="margin-top:14px; font-size:14px; display:flex; flex-direction:column; gap:4px">
+                    <div><span class="soluk">Kullanılan indeksler:</span>
+                        <code style="color:#1b6b3a; font-weight:700" th:text="${pl.indeksler().isEmpty()} ? '—' : ${#strings.listJoin(pl.indeksler(), ', ')}"></code></div>
+                    <div><span class="soluk">Tam taranan tablolar (Seq Scan):</span>
+                        <code th:text="${pl.tamTaramalar().isEmpty()} ? '—' : ${#strings.listJoin(pl.tamTaramalar(), ', ')}"></code></div>
+                </div>
+            </div>
         </div>
-        <div class="iki-sutun">
+        <div class="iki-sutun" style="gap:16px; margin-bottom:24px">
             <div>
                 <h3>İndeks taramaları kapalı</h3>
                 <pre class="plan"><th:block th:each="satir : ${karsilastirma.indekssiz().satirlar()}"><span
@@ -85,22 +104,27 @@
         </div>
     </th:block>
 
-    <p class="soluk" th:text="${toplamSatir} + ' satır' + (${toplamSatir > 200} ? ' (ilk 200 gösteriliyor)' : '') + ' · ' + ${sure} + ' ms (uygulamadan ölçülen)'"></p>
-    <div class="kart" th:insert="~{parcalar :: tablo(${sonuc})}"></div>
+    <div class="kart tablo-kart" style="margin-bottom:16px">
+        <div class="kart-baslik" style="padding:12px 20px; font-size:14px; color:var(--soluk); display:block">
+            <b style="color:var(--murekkep)" th:text="${toplamSatir} + ' satır' + (${toplamSatir > 200} ? ' (ilk 200 gösteriliyor)' : '')"></b>
+            <span th:text="' · ' + ${sure} + ' ms (uygulamadan ölçülen)'"></span>
+        </div>
+        <th:block th:insert="~{parcalar :: tablo(${sonuc})}"></th:block>
+    </div>
 
     <th:block th:if="${plan != null}">
         <h2>Sorgu planı (EXPLAIN ANALYZE)</h2>
         <p class="aciklama" th:text="'Tahmini maliyet ' + ${plan.maliyet()} + ' · gerçek süre ' + ${plan.sureMs()} + ' ms · kullanılan indeksler: '
               + (${plan.indeksler().isEmpty()} ? 'yok' : ${#strings.listJoin(plan.indeksler(), ', ')})"></p>
-        <pre class="plan"><th:block th:each="satir : ${plan.satirlar()}"><span
+        <pre class="plan" style="margin-bottom:16px"><th:block th:each="satir : ${plan.satirlar()}"><span
                 th:classappend="${#strings.contains(satir, 'Index Scan') or #strings.contains(satir, 'Index Only Scan')} ? 'indeks' : (${#strings.contains(satir, 'Seq Scan')} ? 'tam' : '')"
                 th:text="${satir}"></span>
 </th:block></pre>
     </th:block>
 
-    <details class="kart">
-        <summary>SQL</summary>
-        <pre class="plan" th:text="${sorgu.sql()}"></pre>
+    <details class="kart" style="padding:14px 20px">
+        <summary style="cursor:pointer; font-family:var(--kod); font-weight:700; font-size:13px; color:var(--birincil)">SQL</summary>
+        <pre class="plan" style="margin-top:12px" th:text="${sorgu.sql()}"></pre>
     </details>
 </main>
 </body>

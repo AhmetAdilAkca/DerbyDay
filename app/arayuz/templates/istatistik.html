@@ -3,14 +3,21 @@
 <head th:replace="~{parcalar :: head('İstatistikler')}"></head>
 <body>
 <nav th:replace="~{parcalar :: menu('istatistik')}"></nav>
-<main>
-    <h1>İstatistikler</h1>
+<main th:with="tr=${ {'S1':'Özel lig sıralaması ve sıra değişimi','S2':'En çok seçilen ve kaptan yapılan oyuncular','S3':'Son 5 haftanın en formda oyuncuları','S4':'Fiyat/performans: mevki ortalamasının üstündekiler','S5':'Kötü transferler (lig bazında)','S6':'H2H puan durumu','S7':'90 dakika başına gol katkısı','S8':'Son 4 haftada fiyatı en çok yükselenler','U1':'Haftanın en iyi 10 takımı','U2':'Takımın transfer geçmişi','U3':'Takımın ligleri','U4':'Oyuncu detayı: olaylar ve dakikalar','U5':'Gece güncellemesi: günlük net talep'} }">
+    <h1 style="margin-bottom:20px">İstatistikler</h1>
     <div class="sekmeler">
-        <a th:each="s : ${sekmeler}" th:href="@{/istatistik(s=${s.kod()})}" th:text="${s.baslik()}"
-           th:classappend="${s.kod() == sorgu.kod()} ? 'aktif'"></a>
+        <a th:each="s : ${sekmeler}" th:href="@{/istatistik(s=${s.kod()})}" th:classappend="${s.kod() == sorgu.kod()} ? 'aktif'"><span
+                class="kod" th:text="${s.kod()}"></span><span th:text="${tr[s.kod()] ?: s.baslik()}"></span></a>
     </div>
-    <p class="aciklama" th:text="${sorgu.kod()} + ' · ' + ${sorgu.aciklama()}"></p>
-    <div class="kart" th:insert="~{parcalar :: tablo(${sonuc})}"></div>
+    <div class="kart tablo-kart">
+        <div class="kart-baslik">
+            <code class="kod-cip sorgu" th:text="${sorgu.kod()}"></code>
+            <h2 th:text="${tr[sorgu.kod()] ?: sorgu.baslik()}"></h2>
+            <details class="vt-notu" style="margin:0"><summary>Veritabanı notu</summary>
+                <p style="font-family:var(--kod); font-size:12.5px; line-height:1.6" th:text="${sorgu.aciklama()}"></p></details>
+        </div>
+        <th:block th:insert="~{parcalar :: tablo(${sonuc})}"></th:block>
+    </div>
 </main>
 </body>
 </html>

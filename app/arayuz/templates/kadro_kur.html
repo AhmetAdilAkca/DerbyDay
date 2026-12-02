@@ -5,25 +5,29 @@
 <nav th:replace="~{parcalar :: menu('takim')}"></nav>
 <main>
     <div th:replace="~{parcalar :: mesajlar}"></div>
-    <h1>Kadronu kur</h1>
-    <p class="aciklama">100,0 birimlik bütçeyle 15 oyuncu seç: 2 kaleci, 5 defans, 5 orta saha, 3 forvet.
-        Bir kulüpten en fazla 3 oyuncu alınabilir. Kurallar kaydederken veritabanı transaction'ında yeniden denetlenir.</p>
+    <h1 style="margin-bottom:12px">Kadronu kur</h1>
+    <p class="aciklama" style="margin:0; font-size:16px; color:var(--koyu-gri)">100,0 birimlik bütçeyle 15 oyuncu seç: 2 kaleci, 5 defans, 5 orta saha, 3 forvet.
+        Bir kulüpten en fazla 3 oyuncu alınabilir.</p>
+    <details class="vt-notu" style="margin-bottom:22px"><summary>Veritabanı notu</summary>
+        <p>Kurallar kaydederken veritabanı transaction'ında yeniden denetlenir.</p></details>
     <p class="mesaj hata" th:if="${hafta == null}">Şu anda transfer dönemi açık hafta yok; kadro kurulamaz.</p>
 
     <form method="post" th:action="@{/takim/olustur}" id="kadroFormu" class="kadro-kur">
-        <div>
-            <div class="kart" th:each="m : ${mevkiye}">
-                <h2 style="margin-top:0">
+        <div style="display:flex; flex-direction:column; gap:16px">
+            <div class="kart tablo-kart" style="margin:0" th:each="m : ${mevkiye}"
+                 th:with="kota=${m.key == 'KL'} ? 2 : (${m.key == 'FV'} ? 3 : 5)">
+                <div class="mevki-basi">
                     <span class="etiket" th:classappend="${m.key}" th:text="${m.key}"></span>
-                    <span th:text="${m.key == 'KL'} ? 'Kaleciler' : (${m.key == 'DF'} ? 'Defans' : (${m.key == 'OS'} ? 'Orta saha' : 'Forvet'))"></span>
-                </h2>
+                    <h2 th:text="${m.key == 'KL'} ? 'Kaleciler' : (${m.key == 'DF'} ? 'Defans' : (${m.key == 'OS'} ? 'Orta saha' : 'Forvet'))"></h2>
+                    <span class="sayac" th:id="'s-' + ${m.key}" th:text="'0 / ' + ${kota} + ' seçildi'"></span>
+                </div>
                 <div class="kaydirma">
-                    <table class="tablo">
+                    <table class="tablo sik">
                         <thead><tr><th></th><th>Oyuncu</th><th>Kulüp</th><th class="sayi">Fiyat</th><th class="sayi">Sezon puanı</th><th class="sayi">Form</th></tr></thead>
                         <tbody>
-                        <tr th:each="p : ${m.value}">
-                            <td><input type="checkbox" name="oyuncu" th:value="${p.oyuncu_id}"
-                                       th:attr="data-mevki=${p.mevki},data-kulup=${p.kisa_ad},data-fiyat=${p.guncel_fiyat}"></td>
+                        <tr th:each="p : ${m.value}" style="cursor:pointer">
+                            <td style="width:44px"><input type="checkbox" name="oyuncu" th:value="${p.oyuncu_id}"
+                                       th:attr="data-mevki=${p.mevki},data-kulup=${p.kisa_ad},data-fiyat=${p.guncel_fiyat},data-ad=${p.ad_soyad}"></td>
                             <td th:text="${p.ad_soyad}"></td>
                             <td th:text="${p.kisa_ad}"></td>
                             <td class="sayi" th:text="${p.guncel_fiyat}"></td>
@@ -35,20 +39,36 @@
                 </div>
             </div>
         </div>
-        <div class="kart panel">
-            <label>Takım adı<br><input name="takimAdi" maxlength="40" required style="width:100%"></label>
-            <h2>Seçim</h2>
-            <table class="tablo">
-                <tr><td>Kaleci</td><td class="sayi"><span id="n-KL">0</span> / 2</td></tr>
-                <tr><td>Defans</td><td class="sayi"><span id="n-DF">0</span> / 5</td></tr>
-                <tr><td>Orta saha</td><td class="sayi"><span id="n-OS">0</span> / 5</td></tr>
-                <tr><td>Forvet</td><td class="sayi"><span id="n-FV">0</span> / 3</td></tr>
-                <tr><td>Toplam fiyat</td><td class="sayi"><b id="toplam">0.0</b> / 100.0</td></tr>
-                <tr><td>Kalan bütçe</td><td class="sayi" id="kalan">100.0</td></tr>
-            </table>
-            <p id="uyari" class="soluk"></p>
-            <button type="submit" id="kaydet" disabled style="width:100%">Takımı kur</button>
-            <p class="soluk" style="font-size:12px">İlk 11 otomatik seçilir (1-4-4-2); sonra Takımım sayfasından değiştirebilirsin.</p>
+        <div class="kart panel" style="margin:0">
+            <label class="alan">Takım adı <input name="takimAdi" maxlength="40" required></label>
+            <div>
+                <div class="etiket-ust" style="margin-bottom:8px">Seçim</div>
+                <div class="slot-tahta">
+                    <div class="slot-sira" th:each="m : ${mevkiye}" th:with="kota=${m.key == 'KL'} ? 2 : (${m.key == 'FV'} ? 3 : 5)">
+                        <span class="etiket" th:classappend="${m.key}" style="justify-content:center" th:text="${m.key}"></span>
+                        <div class="slotlar" th:id="'slot-' + ${m.key}" th:style="'--mevki-renk: var(--mevki-' + ${m.key} + ')'">
+                            <span class="slot" th:each="i : ${#numbers.sequence(1, kota)}"></span>
+                        </div>
+                        <span th:id="'n-' + ${m.key}" th:text="'0 / ' + ${kota}"
+                              style="text-align:right; font-family:var(--baslik); font-weight:700; font-size:15px; color:var(--soluk)"></span>
+                    </div>
+                </div>
+            </div>
+            <div style="padding-top:14px; border-top:1px solid var(--cizgi-acik)">
+                <div style="display:flex; justify-content:space-between; align-items:baseline">
+                    <span class="soluk" style="font-size:14px">Toplam fiyat</span>
+                    <span style="font-variant-numeric:tabular-nums"><b id="toplam">0.0</b> / 100.0</span>
+                </div>
+                <div class="butce-cubugu"><span id="butce" style="width:0"></span></div>
+                <div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:12px">
+                    <span class="soluk" style="font-size:14px">Kalan bütçe</span>
+                    <span id="kalan" style="font-family:var(--baslik); font-weight:700; font-size:30px; line-height:1">100.0</span>
+                </div>
+            </div>
+            <ul class="sorunlar" id="uyari" style="list-style-type:'✗  '"></ul>
+            <div class="uygun" id="uygun" hidden>✓ Kadro kurallara uygun</div>
+            <button type="submit" id="kaydet" class="genis" disabled>Takımı kur</button>
+            <p class="soluk" style="margin:0; font-size:13px">İlk 11 otomatik seçilir (1-4-4-2); sonra Takımım sayfasından değiştirebilirsin.</p>
         </div>
     </form>
 </main>
@@ -56,26 +76,67 @@
     // Yalnizca kullaniciya anlik geri bildirim; asil denetim sunucuda ve veritabaninda yapilir.
     const kota = {KL: 2, DF: 5, OS: 5, FV: 3};
     const kutular = document.querySelectorAll('input[name=oyuncu]');
+    function soyad(adSoyad) {
+        const i = adSoyad.indexOf(' ');
+        return i < 0 ? adSoyad : adSoyad.slice(i + 1);
+    }
     function guncelle() {
-        const n = {KL: 0, DF: 0, OS: 0, FV: 0}, kulup = {};
+        const n = {KL: 0, DF: 0, OS: 0, FV: 0}, kulup = {}, secilen = {KL: [], DF: [], OS: [], FV: []};
         let toplam = 0;
         kutular.forEach(k => {
+            k.closest('tr').classList.toggle('secili', k.checked);
             if (!k.checked) return;
             n[k.dataset.mevki]++;
+            secilen[k.dataset.mevki].push(k.dataset.ad || '');
             kulup[k.dataset.kulup] = (kulup[k.dataset.kulup] || 0) + 1;
             toplam += parseFloat(k.dataset.fiyat);
         });
-        for (const m in kota) document.getElementById('n-' + m).textContent = n[m];
+        for (const m in kota) {
+            const tamam = n[m] === kota[m];
+            const sayac = document.getElementById('s-' + m);
+            if (sayac) {
+                sayac.textContent = n[m] + ' / ' + kota[m] + ' seçildi';
+                sayac.classList.toggle('tamam', tamam);
+            }
+            const kisa = document.getElementById('n-' + m);
+            if (kisa) {
+                kisa.textContent = n[m] + ' / ' + kota[m];
+                kisa.style.color = tamam ? '#1b6b3a' : 'var(--soluk)';
+            }
+            document.querySelectorAll('#slot-' + m + ' .slot').forEach((s, i) => {
+                const ad = secilen[m][i];
+                s.textContent = ad ? soyad(ad) : '';
+                s.title = ad || '';
+                s.classList.toggle('dolu', !!ad);
+            });
+        }
         document.getElementById('toplam').textContent = toplam.toFixed(1);
         document.getElementById('kalan').textContent = (100 - toplam).toFixed(1);
+        const cubuk = document.getElementById('butce');
+        cubuk.style.width = Math.min(100, toplam) + '%';
+        cubuk.style.background = toplam > 100.0001 ? 'var(--tehlike)' : '';
         const sorunlar = [];
         for (const m in kota) if (n[m] !== kota[m]) sorunlar.push(m + ' ' + n[m] + '/' + kota[m]);
         for (const k in kulup) if (kulup[k] > 3) sorunlar.push(k + ' kulübünden ' + kulup[k] + ' oyuncu (en fazla 3)');
         if (toplam > 100.0001) sorunlar.push('bütçe aşıldı');
-        document.getElementById('uyari').textContent = sorunlar.join(' · ');
+        document.getElementById('uyari').replaceChildren(...sorunlar.map(s => {
+            const li = document.createElement('li');
+            li.textContent = s;
+            return li;
+        }));
+        document.getElementById('uygun').hidden = sorunlar.length > 0;
         document.getElementById('kaydet').disabled = sorunlar.length > 0;
     }
     kutular.forEach(k => k.addEventListener('change', guncelle));
+    // Satira tiklamak kutuyu degistirir
+    document.querySelectorAll('.kadro-kur tbody tr').forEach(tr => tr.addEventListener('click', e => {
+        if (e.target.closest('input, a, label')) return;
+        const k = tr.querySelector('input[name=oyuncu]');
+        if (!k) return;
+        k.checked = !k.checked;
+        k.dispatchEvent(new Event('change', {bubbles: true}));
+    }));
+    guncelle();
 </script>
 </body>
 </html>

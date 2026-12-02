@@ -3,6 +3,12 @@
 <head th:replace="~{parcalar :: head('Giriş')}"></head>
 <body>
 <nav th:replace="~{parcalar :: menu('')}"></nav>
+<div class="giris-bandi">
+    <div>
+        <h1>DerbyDay</h1>
+        <p>Fantezi Futbol Ligi Platformu</p>
+    </div>
+</div>
 <main class="giris">
     <div th:replace="~{parcalar :: mesajlar}"></div>
     <div class="satir">
@@ -11,10 +17,12 @@
             <form method="post" th:action="@{/giris}" class="form-izgara" style="grid-template-columns:1fr">
                 <label>Kullanıcı adı <input name="kullaniciAdi" required autofocus></label>
                 <label>Şifre <input name="sifre" type="password" required></label>
-                <button type="submit">Giriş yap</button>
+                <button type="submit" class="genis">Giriş yap</button>
             </form>
-            <p class="soluk" style="margin-top:14px">Demo hesapları (şifre <code>derby123</code>):
-                <code>demo1</code>, <code>demo2</code>, <code>editor</code>, <code>yonetici</code>, <code>analist</code></p>
+            <div class="demo-hesaplar">
+                <div>Demo hesapları (şifre <code style="margin:0">derby123</code>):</div>
+                <code>demo1</code> <code>demo2</code> <code>editor</code> <code>yonetici</code> <code>analist</code>
+            </div>
         </div>
         <div class="kart">
             <h1>Kayıt ol</h1>
@@ -28,7 +36,7 @@
                         <option th:each="k : ${kulupler}" th:value="${k.kulup_id}" th:text="${k.ad}"></option>
                     </select>
                 </label>
-                <button type="submit">Hesap oluştur</button>
+                <button type="submit" class="ikincil genis">Hesap oluştur</button>
             </form>
         </div>
     </div>

@@ -4,18 +4,28 @@
 <body>
 <nav th:replace="~{parcalar :: menu('maclar')}"></nav>
 <main>
-    <p><a th:href="@{/editor/maclar(hafta=${mac.hafta_id})}">← Maç Merkezi</a></p>
+    <a class="geri" th:href="@{/editor/maclar(hafta=${mac.hafta_id})}">← Maç Merkezi</a>
     <div th:replace="~{parcalar :: mesajlar}"></div>
-    <h1 th:text="${mac.ev} + ' ' + (${mac.ev_skor} ?: '') + ' - ' + (${mac.dep_skor} ?: '') + ' ' + ${mac.deplasman}"></h1>
-    <p class="aciklama" th:text="${mac.hafta_no} + '. hafta · ' + ${mac.durum} + ' · ' + ${#dates.format(mac.baslama_zamani, 'dd.MM.yyyy HH:mm')}"></p>
-    <div class="satir">
-        <div class="kart">
-            <h2 style="margin-top:0">Olaylar</h2>
-            <div th:replace="~{parcalar :: tablo(${olaylar})}"></div>
+    <div class="skorbord">
+        <div class="takimlar">
+            <h1 th:text="${mac.ev}"></h1>
+            <div class="skor" th:text="${mac.ev_skor != null} ? ${mac.ev_skor} + ' – ' + ${mac.dep_skor} : '–'"></div>
+            <div th:text="${mac.deplasman}"></div>
         </div>
-        <div class="kart">
-            <h2 style="margin-top:0">Maç kadrosu</h2>
-            <div th:replace="~{parcalar :: tablo(${kadro})}"></div>
+        <div class="bilgi">
+            <span th:text="${mac.hafta_no} + '. hafta'"></span><span>·</span>
+            <span class="etiket" th:classappend="${mac.durum}" th:text="${mac.durum}"></span><span>·</span>
+            <span th:text="${#dates.format(mac.baslama_zamani, 'dd.MM.yyyy HH:mm')}"></span>
+        </div>
+    </div>
+    <div class="iki-sutun" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)" th:with="sikTablo=true">
+        <div class="kart tablo-kart" style="margin:0">
+            <div class="kart-baslik"><h2>Olaylar</h2></div>
+            <div style="overflow-x:auto"><th:block th:insert="~{parcalar :: tablo(${olaylar})}"></th:block></div>
+        </div>
+        <div class="kart tablo-kart" style="margin:0">
+            <div class="kart-baslik"><h2>Maç kadrosu</h2></div>
+            <th:block th:insert="~{parcalar :: tablo(${kadro})}"></th:block>
         </div>
     </div>
 </main>

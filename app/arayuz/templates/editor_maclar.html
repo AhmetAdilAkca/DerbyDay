@@ -5,55 +5,83 @@
 <nav th:replace="~{parcalar :: menu('maclar')}"></nav>
 <main>
     <div th:replace="~{parcalar :: mesajlar}"></div>
-    <h1>Maç Merkezi</h1>
-    <form method="get" th:action="@{/editor/maclar}" class="kart">
-        <label>Hafta
-            <select name="hafta" onchange="this.form.submit()">
-                <option th:each="h : ${haftalar}" th:value="${h.hafta_id}" th:selected="${h.hafta_id == secili}"
-                        th:text="${h.hafta_no} + '. hafta · ' + ${h.durum} + (${h.bekleyen_mac > 0} ? ' · ' + ${h.bekleyen_mac} + ' maç bekliyor' : '')"></option>
-            </select>
-        </label>
-        <span th:if="${seciliHafta != null}" class="etiket" th:classappend="${seciliHafta.durum}" th:text="${seciliHafta.durum}"></span>
-    </form>
-    <p class="aciklama">Maç sonucu, haftanın transferleri kilitlendikten sonra (KILITLI) girilir; kapanmış haftada değişiklik yapılamaz.
-        Sonuç iki yolla girilir: <b>Elle gir</b> ile skor, maç kadrosu ve olaylar tek tek girilir; demo için <b>Simüle et</b> gerçekçi
-        bir sonuç üretir. İki yol da Mac, MacKadrosu, Olay, Gol, Kart, Degisiklik tablolarına tek transaction'da yazar ve aynı tutarlılık
-        denetimini yapar. "Hatalı skorla dene" skoru bilerek bir fazla yazar: denetim tüm kaydı ROLLBACK ile geri alır.</p>
+    <div class="sayfa-basi" style="margin-bottom:18px">
+        <h1>Maç Merkezi</h1>
+        <form method="get" th:action="@{/editor/maclar}" style="display:flex; align-items:center; gap:10px; margin:0">
+            <label class="yatay">Hafta
+                <select name="hafta" onchange="this.form.submit()" style="font-weight:600">
+                    <option th:each="h : ${haftalar}" th:value="${h.hafta_id}" th:selected="${h.hafta_id == secili}"
+                            th:text="${h.hafta_no} + '. hafta · ' + ${h.durum} + (${h.bekleyen_mac > 0} ? ' · ' + ${h.bekleyen_mac} + ' maç bekliyor' : '')"></option>
+                </select>
+            </label>
+            <span th:if="${seciliHafta != null}" class="etiket" style="font-size:13px; padding:3px 8px"
+                  th:classappend="${seciliHafta.durum}" th:text="${seciliHafta.durum}"></span>
+        </form>
+    </div>
 
-    <form th:if="${seciliHafta != null and seciliHafta.durum == 'KILITLI' and seciliHafta.bekleyen_mac > 0}"
-          method="post" th:action="@{/editor/hafta/{h}/hepsi(h=${secili})}" style="margin-bottom:12px">
-        <button type="submit">Haftayı simüle et (bekleyen tüm maçlar)</button>
-    </form>
+    <div class="kart hafta-ozet" style="padding:16px 20px"
+         th:with="oynanan=${maclar.?[#this['durum'] == 'OYNANDI'].size()}, ertelenen=${maclar.?[#this['durum'] == 'ERTELENDI'].size()},
+                  bekleyen=${maclar.?[#this['durum'] == 'PLANLANDI'].size()}, toplam=${maclar.size()}">
+        <div class="sayilar">
+            <div><b th:text="${oynanan}"></b><span>oynanan</span></div>
+            <div><b th:text="${ertelenen}"></b><span>ertelenen</span></div>
+            <div class="bekleyen"><b th:text="${bekleyen}"></b><span>bekleyen</span></div>
+        </div>
+        <div>
+            <div class="ilerleme"><span th:style="'width:' + ${toplam == 0 ? 0 : (oynanan + ertelenen) * 100 / toplam} + '%'"></span></div>
+            <p class="aciklama" style="margin:8px 0 0">Maç sonucu, haftanın transferleri kilitlendikten sonra (KILITLI) girilir; kapanmış
+                haftada değişiklik yapılamaz.</p>
+        </div>
+        <div>
+            <form th:if="${seciliHafta != null and seciliHafta.durum == 'KILITLI' and seciliHafta.bekleyen_mac > 0}"
+                  method="post" th:action="@{/editor/hafta/{h}/hepsi(h=${secili})}" style="margin:0">
+                <button type="submit">Haftayı simüle et (bekleyen tüm maçlar)</button>
+            </form>
+        </div>
+    </div>
 
-    <div class="kart">
+    <div class="kart tablo-kart">
+        <div class="kart-baslik" style="padding:14px 20px">
+            <p class="aciklama" style="color:var(--koyu-gri)">Sonuç iki yolla girilir: <b>Elle gir</b> ile skor, maç kadrosu ve olaylar tek tek
+                girilir; demo için <b>Simüle et</b> gerçekçi bir sonuç üretir.</p>
+            <details class="vt-notu" style="margin:0"><summary>Veritabanı notu</summary>
+                <p>İki yol da Mac, MacKadrosu, Olay, Gol, Kart, Degisiklik tablolarına tek transaction'da yazar ve aynı tutarlılık
+                    denetimini yapar. "Hatalı skorla dene" skoru bilerek bir fazla yazar: denetim tüm kaydı ROLLBACK ile geri alır.</p></details>
+        </div>
         <table class="tablo">
             <thead><tr><th>Başlama</th><th>Ev</th><th class="sayi">Skor</th><th>Deplasman</th><th>Durum</th><th class="sayi">Olay</th><th>İşlem</th></tr></thead>
             <tbody>
             <tr th:each="m : ${maclar}">
                 <td th:text="${#dates.format(m.baslama_zamani, 'dd.MM HH:mm')}"></td>
                 <td th:text="${m.ev}"></td>
-                <td class="sayi"><a th:href="@{/editor/mac/{id}(id=${m.mac_id})}"
-                                    th:text="${m.ev_skor != null} ? ${m.ev_skor} + ' - ' + ${m.dep_skor} : 'detay'"></a></td>
+                <td class="sayi">
+                    <a class="skor-link" th:if="${m.ev_skor != null}" th:href="@{/editor/mac/{id}(id=${m.mac_id})}"
+                       th:text="${m.ev_skor} + ' – ' + ${m.dep_skor}"></a>
+                    <a class="soluk" style="font-size:14px; text-underline-offset:3px" th:unless="${m.ev_skor != null}"
+                       th:href="@{/editor/mac/{id}(id=${m.mac_id})}">detay</a>
+                </td>
                 <td th:text="${m.deplasman}"></td>
                 <td><span class="etiket" th:classappend="${m.durum}" th:text="${m.durum}"></span></td>
                 <td class="sayi" th:text="${m.olay_sayisi}"></td>
                 <td>
-                    <th:block th:if="${m.durum == 'PLANLANDI'}">
-                        <a class="dugme" th:href="@{/editor/mac/{id}/gir(id=${m.mac_id})}">Elle gir</a>
-                        <form method="post" th:action="@{/editor/mac/{id}/sonuc(id=${m.mac_id})}" class="satir-ici">
+                    <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px">
+                        <th:block th:if="${m.durum == 'PLANLANDI'}">
+                            <a class="dugme" th:href="@{/editor/mac/{id}/gir(id=${m.mac_id})}">Elle gir</a>
+                            <form method="post" th:action="@{/editor/mac/{id}/sonuc(id=${m.mac_id})}" class="satir-ici">
+                                <input type="hidden" name="hafta" th:value="${secili}">
+                                <button type="submit">Simüle et</button>
+                                <button type="submit" name="hatali" value="true" class="ikincil">Hatalı skorla dene</button>
+                            </form>
+                            <form method="post" th:action="@{/editor/mac/{id}/ertele(id=${m.mac_id})}" class="satir-ici">
+                                <input type="hidden" name="hafta" th:value="${secili}">
+                                <button type="submit" class="ikincil">Ertele</button>
+                            </form>
+                        </th:block>
+                        <form th:if="${m.durum == 'OYNANDI'}" method="post" th:action="@{/editor/mac/{id}/sil(id=${m.mac_id})}" class="satir-ici">
                             <input type="hidden" name="hafta" th:value="${secili}">
-                            <button type="submit">Simüle et</button>
-                            <button type="submit" name="hatali" value="true" class="ikincil">Hatalı skorla dene</button>
+                            <button type="submit" class="tehlike">Sonucu sil</button>
                         </form>
-                        <form method="post" th:action="@{/editor/mac/{id}/ertele(id=${m.mac_id})}" class="satir-ici">
-                            <input type="hidden" name="hafta" th:value="${secili}">
-                            <button type="submit" class="ikincil">Ertele</button>
-                        </form>
-                    </th:block>
-                    <form th:if="${m.durum == 'OYNANDI'}" method="post" th:action="@{/editor/mac/{id}/sil(id=${m.mac_id})}" class="satir-ici">
-                        <input type="hidden" name="hafta" th:value="${secili}">
-                        <button type="submit" class="tehlike">Sonucu sil</button>
-                    </form>
+                    </div>
                 </td>
             </tr>
             </tbody>

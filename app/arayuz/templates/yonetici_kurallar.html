@@ -3,42 +3,54 @@
 <head th:replace="~{parcalar :: head('Puan Kuralları')}"></head>
 <body>
 <nav th:replace="~{parcalar :: menu('kurallar')}"></nav>
-<main>
+<main th:with="kn=${ {'OYNAMA_1_59':'1–59 dakika oynama','OYNAMA_60':'60+ dakika oynama','GOL':'Gol','ASIST':'Asist','GOL_YEMEME':'Gol yememe (60+ dakika)','UC_KURTARIS':'Her 3 kurtarış','PENALTI_KURTARMA':'Penaltı kurtarma','PENALTI_KACIRMA':'Penaltı kaçırma','SARI_KART':'Sarı kart','KIRMIZI_KART':'Kırmızı kart','KENDI_KALESINE':'Kendi kalesine gol'} }">
     <div th:replace="~{parcalar :: mesajlar}"></div>
-    <h1>Kurallar ve mevkiler</h1>
-    <div class="sekmeler">
-        <a class="aktif" th:href="@{/yonetici/kurallar}">Puan kuralları</a>
-        <a th:href="@{/yonetici/mevkiler}">Oyuncu mevkileri</a>
+    <div class="sayfa-basi" style="margin-bottom:0">
+        <h1>Kurallar ve mevkiler</h1>
+        <div class="sekmeler bolum">
+            <a class="aktif" th:href="@{/yonetici/kurallar}">Puan kuralları</a>
+            <a th:href="@{/yonetici/mevkiler}">Oyuncu mevkileri</a>
+        </div>
     </div>
-    <p class="aciklama">Puan değerleri PuanKurali tablosunda (sezon, mevki, kural) anahtarıyla tutulur. Bir sezonun kuralları yalnızca
-        o sezon başlamadan değiştirilebilir; böylece geçmiş haftalar kendi kurallarıyla hesaplanmış olarak kalır.</p>
-    <div class="kart">
-        <table class="tablo">
-            <thead><tr><th>Sezon</th><th>Kural</th><th class="sayi">KL</th><th class="sayi">DF</th><th class="sayi">OS</th><th class="sayi">FV</th><th></th></tr></thead>
-            <tbody>
-            <tr th:each="k : ${kurallar}">
-                <td th:text="${k.sezon}"></td>
-                <td th:text="${k.kural}"></td>
-                <td class="sayi" th:text="${k.kl}"></td>
-                <td class="sayi" th:text="${k.df}"></td>
-                <td class="sayi" th:text="${k.os}"></td>
-                <td class="sayi" th:text="${k.fv}"></td>
-                <td class="soluk" th:text="${k.basladi} ? 'sezon başladı, kilitli' : ''"></td>
-            </tr>
-            </tbody>
-        </table>
+    <details class="vt-notu" style="margin:12px 0 20px"><summary>Veritabanı notu</summary>
+        <p>Puan değerleri PuanKurali tablosunda (sezon, mevki, kural) anahtarıyla tutulur. Bir sezonun kuralları yalnızca
+            o sezon başlamadan değiştirilebilir; böylece geçmiş haftalar kendi kurallarıyla hesaplanmış olarak kalır.</p></details>
+    <div style="display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:20px; align-items:start">
+        <div class="kart tablo-kart" style="margin:0">
+            <div class="kart-baslik" style="padding:14px 20px" th:if="${!#lists.isEmpty(kurallar)}">
+                <h2 style="font-size:21px" th:text="'Sezon ' + ${kurallar[0].sezon}"></h2>
+                <span class="etiket" th:if="${kurallar[0].basladi}">sezon başladı, kilitli</span>
+            </div>
+            <table class="tablo">
+                <thead><tr><th>Kural</th><th class="sayi">KL</th><th class="sayi">DF</th><th class="sayi">OS</th><th class="sayi">FV</th><th>Sezon</th></tr></thead>
+                <tbody>
+                <tr th:each="k : ${kurallar}">
+                    <td><span style="font-weight:600" th:text="${kn['' + k.kural] ?: k.kural}"></span>
+                        <code class="kod-cip" style="margin-left:6px" th:text="${k.kural}"></code></td>
+                    <td class="sayi" th:each="d : ${ {k.kl, k.df, k.os, k.fv} }"><span th:if="${d != null}"
+                            th:style="${d > 0} ? 'color:#1b6b3a;font-weight:600' : (${d < 0} ? 'color:#9b2626;font-weight:600' : 'color:var(--soluk-2)')"
+                            th:text="${d > 0} ? '+' + ${d} : ${d}"></span></td>
+                    <td><span th:text="${k.sezon}"></span> <span class="etiket" th:if="${k.basladi}">kilitli</span></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <form method="post" th:action="@{/yonetici/kurallar}" class="kart"
+              style="margin:0; position:sticky; top:16px; display:flex; flex-direction:column; gap:12px">
+            <h2 style="margin:0; font-size:21px">Kuralı değiştir</h2>
+            <div style="display:grid; grid-template-columns:96px minmax(0,1fr); gap:10px">
+                <label class="alan">Sezon id <input name="sezonId" type="number" value="1" required></label>
+                <label class="alan">Mevki <select name="mevki"><option>KL</option><option>DF</option><option>OS</option><option>FV</option></select></label>
+            </div>
+            <label class="alan">Kural
+                <select name="kural" style="font-family:var(--kod); font-size:13px">
+                    <option th:each="k : ${kurallar}" th:if="${k.sezon_id == kurallar[0].sezon_id}" th:text="${k.kural}"></option>
+                </select>
+            </label>
+            <label class="alan">Puan <input name="puan" type="number" required></label>
+            <button type="submit">Değiştir</button>
+        </form>
     </div>
-    <form method="post" th:action="@{/yonetici/kurallar}" class="kart form-izgara">
-        <label>Sezon id <input name="sezonId" type="number" value="1" required></label>
-        <label>Mevki <select name="mevki"><option>KL</option><option>DF</option><option>OS</option><option>FV</option></select></label>
-        <label>Kural
-            <select name="kural">
-                <option th:each="k : ${kurallar}" th:if="${k.sezon_id == kurallar[0].sezon_id}" th:text="${k.kural}"></option>
-            </select>
-        </label>
-        <label>Puan <input name="puan" type="number" required></label>
-        <button type="submit">Değiştir</button>
-    </form>
 </main>
 </body>
 </html>

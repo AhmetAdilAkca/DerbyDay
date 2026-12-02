@@ -5,47 +5,105 @@
 <nav th:replace="~{parcalar :: menu('takim')}"></nav>
 <main>
     <div th:replace="~{parcalar :: mesajlar}"></div>
-    <h1 th:text="${takim.takim_adi}">Takım</h1>
-
-    <div class="kart ozet">
-        <div><b th:text="${takim.toplam_puan}"></b><span>toplam puan</span></div>
-        <div><b th:text="${takim.bakiye}"></b><span>bakiye</span></div>
-        <div><b th:text="${takim.transfer_hakki}"></b><span>ücretsiz transfer hakkı</span></div>
-        <div th:if="${hafta != null}">
-            <b th:text="${hafta.hafta_no} + '. hafta'"></b>
-            <span th:text="'transfer kapanışı ' + ${#dates.format(hafta.transfer_kapanis, 'dd.MM.yyyy HH:mm')}"></span>
+    <div class="sayfa-basi">
+        <div>
+            <div class="baglam" th:if="${hafta != null}">
+                <b th:text="${hafta.hafta_no} + '. hafta'"></b><span>·</span>
+                <span th:text="'transfer kapanışı ' + ${#dates.format(hafta.transfer_kapanis, 'dd.MM.yyyy HH:mm')}"></span>
+            </div>
+            <h1 th:text="${takim.takim_adi}">Takım</h1>
+        </div>
+        <div class="ozet">
+            <div><b th:text="${takim.toplam_puan}"></b><span>toplam puan</span></div>
+            <div><b th:text="${takim.bakiye}"></b><span>bakiye</span></div>
+            <div><b th:text="${takim.transfer_hakki}"></b><span>ücretsiz transfer hakkı</span></div>
         </div>
     </div>
 
     <p class="mesaj hata" th:if="${hafta == null}">Şu anda transfer dönemi açık hafta yok; kadro değiştirilemez.</p>
 
-    <form th:if="${hafta != null}" method="post" th:action="@{/takim/ilk11}" class="kart">
-        <h2 style="margin-top:0">İlk 11 ve kaptan</h2>
+    <form th:if="${hafta != null}" method="post" th:action="@{/takim/ilk11}" class="takim-izgara">
         <input type="hidden" name="hafta" th:value="${hafta.hafta_id}">
-        <p class="aciklama">1 kaleci, en az 3 defans, en az 2 orta saha, en az 1 forvet. Takım puanına yalnızca ilk 11 sayılır;
-            kaptanın puanı iki katına çıkar. Kaydetme işlemi takım satırını kilitler ve haftanın durumunu yeniden denetler.</p>
-        <table class="tablo">
-            <thead>
-            <tr><th>İlk 11</th><th>Kaptan</th><th>Mevki</th><th>Oyuncu</th><th>Kulüp</th><th class="sayi">Fiyat</th><th class="sayi">Sezon puanı</th></tr>
-            </thead>
-            <tbody>
-            <tr th:each="p : ${kadro}" th:classappend="${p.kaptan_mi} ? 'vurgu'">
-                <td><input type="checkbox" name="ilk11" th:value="${p.oyuncu_id}" th:checked="${p.ilk11_mi}"
-                           th:attr="data-mevki=${p.mevki}" class="ilk11"></td>
-                <td><input type="radio" name="kaptan" th:value="${p.oyuncu_id}" th:checked="${p.kaptan_mi}"></td>
-                <td><span class="etiket" th:classappend="${p.mevki}" th:text="${p.mevki}"></span></td>
-                <td><a th:href="@{/oyuncu/{id}(id=${p.oyuncu_id})}" th:text="${p.ad_soyad}"></a></td>
-                <td th:text="${p.kisa_ad}"></td>
-                <td class="sayi" th:text="${p.guncel_fiyat}"></td>
-                <td class="sayi" th:text="${p.sezon_puani}"></td>
-            </tr>
-            </tbody>
-        </table>
-        <p>Diziliş: <b id="dizilis"></b> <span id="dizilisUyari" class="soluk"></span></p>
-        <button type="submit">Kaydet</button>
+        <div class="kart" style="margin:0">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:16px">
+                <h2 style="margin:0">İlk 11 ve kaptan</h2>
+                <div class="gorunum-sec" id="gorunumSec" style="display:none">
+                    <button type="button" data-gorunum="saha">Saha</button>
+                    <button type="button" data-gorunum="liste">Liste</button>
+                </div>
+            </div>
+            <p class="aciklama" id="sahaYonerge" hidden>Oyuncuya tıklayarak ilk 11 ile yedekler arasında taşı; K ile kaptanı seç.</p>
+
+            <!-- Saha gorunumu yalnizca sunumdur: asil form alanlari asagidaki liste tablosundadir -->
+            <div class="takim-saha" hidden>
+                <div class="saha">
+                    <div class="c c-dis"></div><div class="c c-orta"></div><div class="c c-yuvarlak"></div>
+                    <div class="c c-ceza-ust"></div><div class="c c-kale-ust"></div>
+                    <div class="c c-ceza-alt"></div><div class="c c-kale-alt"></div>
+                    <div class="saha-siralar"></div>
+                </div>
+                <div class="yedekler">
+                    <span class="etiket-ust">Yedekler</span>
+                    <div class="saha-sira" id="yedekSira"></div>
+                </div>
+            </div>
+
+            <div class="takim-liste" style="margin-top:16px; border:1px solid var(--cizgi); border-radius:10px; overflow:hidden">
+                <table class="tablo">
+                    <thead>
+                    <tr><th>İlk 11</th><th>Kaptan</th><th>Mevki</th><th>Oyuncu</th><th>Kulüp</th><th class="sayi">Fiyat</th><th class="sayi">Sezon puanı</th></tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="p : ${kadro}" th:classappend="${p.kaptan_mi} ? 'vurgu'" th:style="${!p.ilk11_mi} ? 'opacity:.55'"
+                        th:data-oyuncu="${p.oyuncu_id}" th:data-ad-soyad="${p.ad_soyad}"
+                        th:data-ad="${#strings.substringBefore(p.ad_soyad, ' ')}" th:data-soyad="${#strings.substringAfter(p.ad_soyad, ' ')}"
+                        th:data-kulup="${p.kisa_ad}" th:data-puan="${p.sezon_puani}">
+                        <td><input type="checkbox" name="ilk11" th:value="${p.oyuncu_id}" th:checked="${p.ilk11_mi}"
+                                   th:attr="data-mevki=${p.mevki}" class="ilk11"></td>
+                        <td><input type="radio" name="kaptan" th:value="${p.oyuncu_id}" th:checked="${p.kaptan_mi}"></td>
+                        <td><span class="etiket" th:classappend="${p.mevki}" th:text="${p.mevki}"></span></td>
+                        <td><a th:href="@{/oyuncu/{id}(id=${p.oyuncu_id})}" th:text="${p.ad_soyad}"></a></td>
+                        <td th:text="${p.kisa_ad}"></td>
+                        <td class="sayi" th:text="${p.guncel_fiyat}"></td>
+                        <td class="sayi" th:text="${p.sezon_puani}"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <p style="margin:14px 0 0">Diziliş: <b id="dizilis"></b> <span id="dizilisUyari" class="soluk"></span></p>
+        </div>
+
+        <div class="kart dizilis-panel" style="margin:0">
+            <div class="etiket-ust">Diziliş</div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:2px">
+                <div class="buyuk" id="dizilisBuyuk"></div>
+                <span class="hap iyi" id="dizilisHap">✓ geçerli</span>
+            </div>
+            <div class="uyari-kutu hata" id="dizilisHata" hidden></div>
+            <ul class="kontrol-listesi">
+                <li data-kontrol="KL"><span>1 kaleci</span><span><b></b><span class="isaret"></span></span></li>
+                <li data-kontrol="DF"><span>en az 3 defans</span><span><b></b><span class="isaret"></span></span></li>
+                <li data-kontrol="OS"><span>en az 2 orta saha</span><span><b></b><span class="isaret"></span></span></li>
+                <li data-kontrol="FV"><span>en az 1 forvet</span><span><b></b><span class="isaret"></span></span></li>
+                <li data-kontrol="toplam"><span>11 oyuncu</span><span><b></b><span class="isaret"></span></span></li>
+            </ul>
+            <div class="kaptan-kutu">
+                <span class="kaptan-rozet">K</span>
+                <div style="min-width:0"><small>Kaptan · ×2</small><b id="kaptanAd" style="font-size:16px; font-weight:600"></b></div>
+            </div>
+            <div class="uyari-kutu uyari" id="kaptanUyari" hidden>Kaptan ilk 11'den seçilmeli (kural 6).</div>
+            <button type="submit" class="genis" style="margin-top:16px">Kaydet</button>
+            <p class="aciklama" style="margin:14px 0 0">1 kaleci, en az 3 defans, en az 2 orta saha, en az 1 forvet. Takım puanına
+                yalnızca ilk 11 sayılır; kaptanın puanı iki katına çıkar.</p>
+            <details class="vt-notu" style="margin:12px 0 0; padding-top:10px; border-top:1px solid var(--cizgi-acik)">
+                <summary>Veritabanı notu</summary>
+                <p>Kaydetme işlemi takım satırını kilitler ve haftanın durumunu yeniden denetler.</p>
+            </details>
+        </div>
     </form>
 </main>
 <script>
+    // Yalnizca anlik geri bildirim: kurallar kaydederken sunucuda ve veritabaninda denetlenir, gonderim engellenmez.
     function dizilis() {
         const n = {KL: 0, DF: 0, OS: 0, FV: 0};
         document.querySelectorAll('input.ilk11:checked').forEach(k => n[k.dataset.mevki]++);
@@ -54,9 +112,113 @@
         el.textContent = n.KL + '-' + n.DF + '-' + n.OS + '-' + n.FV;
         const toplam = n.KL + n.DF + n.OS + n.FV;
         const gecerli = toplam === 11 && n.KL === 1 && n.DF >= 3 && n.OS >= 2 && n.FV >= 1;
-        document.getElementById('dizilisUyari').textContent = gecerli ? '✓ geçerli' : '(' + toplam + ' oyuncu, kurala uymuyor)';
+        const uyari = document.getElementById('dizilisUyari');
+        uyari.textContent = gecerli ? '✓ geçerli' : '(' + toplam + ' oyuncu, kurala uymuyor)';
+        uyari.style.color = gecerli ? 'var(--basari)' : 'var(--hata)';
+
+        document.getElementById('dizilisBuyuk').textContent = el.textContent;
+        document.getElementById('dizilisHap').style.display = gecerli ? '' : 'none';
+        const hata = document.getElementById('dizilisHata');
+        hata.hidden = gecerli;
+        hata.textContent = gecerli ? '' : uyari.textContent;
+        const tamam = {KL: n.KL === 1, DF: n.DF >= 3, OS: n.OS >= 2, FV: n.FV >= 1, toplam: toplam === 11};
+        const deger = {KL: n.KL, DF: n.DF, OS: n.OS, FV: n.FV, toplam: toplam};
+        document.querySelectorAll('.kontrol-listesi li').forEach(li => {
+            const k = li.dataset.kontrol;
+            li.classList.toggle('kotu', !tamam[k]);
+            li.querySelector('b').textContent = deger[k];
+            li.querySelector('.isaret').textContent = tamam[k] ? '✓' : '✗';
+        });
+
+        const kaptan = document.querySelector('input[name=kaptan]:checked');
+        const kaptanSatiri = kaptan ? kaptan.closest('tr') : null;
+        document.getElementById('kaptanAd').textContent = kaptanSatiri ? kaptanSatiri.dataset.adSoyad : '—';
+        document.getElementById('kaptanUyari').hidden = !kaptanSatiri || kaptanSatiri.querySelector('input.ilk11').checked;
+        document.querySelectorAll('tr[data-oyuncu]').forEach(tr => {
+            tr.style.opacity = tr.querySelector('input.ilk11').checked ? '' : '.55';
+            tr.classList.toggle('vurgu', tr.querySelector('input[name=kaptan]').checked);
+        });
     }
-    document.querySelectorAll('input.ilk11').forEach(k => k.addEventListener('change', dizilis));
+
+    function oge(etiket, sinif, metin) {
+        const e = document.createElement(etiket);
+        if (sinif) e.className = sinif;
+        if (metin != null) e.textContent = metin;
+        return e;
+    }
+    function degistir(girdi, deger) {
+        girdi.checked = deger;
+        girdi.dispatchEvent(new Event('change', {bubbles: true}));
+    }
+    function tuslaCalis(e, islem) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); islem(); }
+    }
+    function pul(tr) {
+        const cb = tr.querySelector('input.ilk11'), rd = tr.querySelector('input[name=kaptan]');
+        const p = oge('div', 'oyuncu-pul' + (rd.checked ? ' kaptan' : ''));
+        p.dataset.mevki = cb.dataset.mevki;
+        p.dataset.id = cb.value;
+        p.setAttribute('role', 'button');
+        p.tabIndex = 0;
+        const govde = oge('div', 'govde'), icerik = oge('div', 'icerik'), alt = oge('div', 'alt');
+        alt.append(oge('b', '', tr.dataset.kulup), oge('span', '', tr.dataset.puan + ' puan'));
+        icerik.append(oge('div', 'ad', tr.dataset.ad || ''), oge('div', 'soyad', tr.dataset.soyad || tr.dataset.adSoyad), alt);
+        govde.append(oge('div', 'bant'), icerik);
+        const k = oge('span', 'k', 'K');
+        k.title = 'Kaptan yap';
+        k.setAttribute('role', 'button');
+        k.tabIndex = 0;
+        p.append(govde, k);
+        p.addEventListener('click', () => degistir(cb, !cb.checked));
+        p.addEventListener('keydown', e => tuslaCalis(e, () => degistir(cb, !cb.checked)));
+        k.addEventListener('click', e => { e.stopPropagation(); degistir(rd, true); });
+        k.addEventListener('keydown', e => tuslaCalis(e, () => degistir(rd, true)));
+        return p;
+    }
+    function ciz() {
+        const kap = document.querySelector('.saha-siralar');
+        if (!kap) return;
+        const a = document.activeElement, odakPul = a && a.closest ? a.closest('.oyuncu-pul') : null;
+        const odak = odakPul ? {id: odakPul.dataset.id, k: a.classList.contains('k')} : null;
+        const siralar = {FV: [], OS: [], DF: [], KL: []}, yedekler = [];
+        document.querySelectorAll('tr[data-oyuncu]').forEach(tr => {
+            const cb = tr.querySelector('input.ilk11');
+            (cb.checked ? siralar[cb.dataset.mevki] : yedekler).push(pul(tr));
+        });
+        kap.replaceChildren(...['FV', 'OS', 'DF', 'KL'].map(m => {
+            const s = oge('div', 'saha-sira');
+            s.style.flexWrap = 'wrap';
+            s.style.rowGap = '12px';
+            s.append(...siralar[m]);
+            return s;
+        }));
+        document.getElementById('yedekSira').replaceChildren(...yedekler);
+        if (odak) {
+            const p = document.querySelector('.oyuncu-pul[data-id="' + odak.id + '"]');
+            if (p) (odak.k ? p.querySelector('.k') : p).focus();
+        }
+    }
+    function gorunum(g) {
+        const saha = document.querySelector('.takim-saha'), liste = document.querySelector('.takim-liste');
+        if (!saha) return;
+        saha.hidden = g !== 'saha';
+        liste.hidden = g === 'saha';
+        document.getElementById('sahaYonerge').hidden = g !== 'saha';
+        document.querySelectorAll('#gorunumSec button').forEach(b => b.classList.toggle('aktif', b.dataset.gorunum === g));
+        try { localStorage.setItem('derbyday.takimGorunum', g); } catch (e) { /* yalnizca tercih */ }
+    }
+
+    document.documentElement.classList.add('js');
+    document.querySelectorAll('input.ilk11, input[name=kaptan]').forEach(k => k.addEventListener('change', () => { ciz(); dizilis(); }));
+    const secici = document.getElementById('gorunumSec');
+    if (secici) {
+        secici.style.display = '';
+        secici.querySelectorAll('button').forEach(b => b.addEventListener('click', () => gorunum(b.dataset.gorunum)));
+        let tercih = 'saha';
+        try { tercih = localStorage.getItem('derbyday.takimGorunum') === 'liste' ? 'liste' : 'saha'; } catch (e) { /* varsayilan */ }
+        gorunum(tercih);
+    }
+    ciz();
     dizilis();
 </script>
 </body>

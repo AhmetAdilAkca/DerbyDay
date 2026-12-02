@@ -6,27 +6,27 @@
 <main>
     <div th:replace="~{parcalar :: mesajlar}"></div>
     <h1>Liglerim</h1>
-    <div class="kart">
+    <div class="kart tablo-kart">
         <table class="tablo">
             <thead><tr><th>Lig</th><th>Tür</th><th>Biçim</th><th class="sayi">Takım</th><th class="sayi">Sıram</th><th>Davet kodu</th></tr></thead>
             <tbody>
             <tr th:each="l : ${ligler}">
-                <td><a th:href="@{/lig/{id}(id=${l.lig_id})}" th:text="${l.ad}"></a>
-                    <span class="etiket" th:if="${l.kurucu_mu}">kurucu</span></td>
+                <td><a th:href="@{/lig/{id}(id=${l.lig_id})}" th:text="${l.ad}" style="font-weight:600"></a>
+                    <span class="etiket" style="margin-left:6px" th:if="${l.kurucu_mu}">kurucu</span></td>
                 <td th:text="${l.lig_turu}"></td>
                 <td th:text="${l.lig_formati} ?: 'KLASIK'"></td>
-                <td class="sayi" th:text="${l.takim_sayisi}"></td>
-                <td class="sayi" th:text="${l.sira}"></td>
-                <td><code th:text="${l.davet_kodu}"></code></td>
+                <td class="sayi" th:text="${#numbers.formatInteger(l.takim_sayisi, 1, 'POINT')}"></td>
+                <td class="sayi"><b th:text="${#numbers.formatInteger(l.sira, 1, 'POINT')}"></b></td>
+                <td><code class="kod-cip" th:if="${l.davet_kodu != null}" th:text="${l.davet_kodu}"></code></td>
             </tr>
             </tbody>
         </table>
     </div>
 
-    <div class="satir">
+    <div class="iki-sutun">
         <form class="kart" method="post" th:action="@{/ligler/kur}">
-            <h2 style="margin-top:0">Özel lig kur</h2>
-            <div class="form-izgara">
+            <h2 style="margin:0 0 16px; font-size:22px">Özel lig kur</h2>
+            <div class="form-izgara" style="grid-template-columns:minmax(0,1fr) 220px auto; gap:12px">
                 <label>Lig adı <input name="ad" maxlength="60" required></label>
                 <label>Biçim
                     <select name="format">
@@ -38,9 +38,10 @@
             </div>
         </form>
         <form class="kart" method="post" th:action="@{/ligler/katil}">
-            <h2 style="margin-top:0">Davet koduyla katıl</h2>
-            <div class="form-izgara">
-                <label>Davet kodu <input name="davetKodu" maxlength="8" required style="text-transform:uppercase"></label>
+            <h2 style="margin:0 0 16px; font-size:22px">Davet koduyla katıl</h2>
+            <div class="form-izgara" style="grid-template-columns:minmax(0,1fr) auto; gap:12px">
+                <label>Davet kodu <input name="davetKodu" maxlength="8" required
+                                         style="text-transform:uppercase; font-family:var(--kod); letter-spacing:.08em"></label>
                 <button type="submit">Katıl</button>
             </div>
         </form>

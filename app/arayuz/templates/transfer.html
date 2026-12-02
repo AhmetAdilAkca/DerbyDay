@@ -5,16 +5,23 @@
 <nav th:replace="~{parcalar :: menu('transfer')}"></nav>
 <main>
     <div th:replace="~{parcalar :: mesajlar}"></div>
-    <h1>Transfer Pazarı</h1>
-    <div class="kart ozet">
-        <div><b th:text="${takim.bakiye}"></b><span>bakiye</span></div>
-        <div><b th:text="${takim.transfer_hakki}"></b><span>ücretsiz hak (aşan her transfer −4)</span></div>
-        <div th:if="${hafta != null}"><b th:text="${hafta.hafta_no} + '. hafta'"></b>
-            <span th:text="'kapanış ' + ${#dates.format(hafta.transfer_kapanis, 'dd.MM.yyyy HH:mm')}"></span></div>
+    <div class="sayfa-basi">
+        <div>
+            <div class="baglam" th:if="${hafta != null}">
+                <b th:text="${hafta.hafta_no} + '. hafta'"></b><span>·</span>
+                <span th:text="'kapanış ' + ${#dates.format(hafta.transfer_kapanis, 'dd.MM.yyyy HH:mm')}"></span>
+            </div>
+            <h1>Transfer Pazarı</h1>
+        </div>
+        <div class="ozet">
+            <div><b th:text="${takim.bakiye}"></b><span>bakiye</span></div>
+            <div><b th:text="${takim.transfer_hakki}"></b><span>ücretsiz hak (aşan her transfer −4)</span></div>
+        </div>
     </div>
     <p class="mesaj hata" th:if="${hafta == null}">Şu anda transfer dönemi açık hafta yok.</p>
 
-    <form method="get" th:action="@{/transfer}" class="kart form-izgara">
+    <form method="get" th:action="@{/transfer}" class="kart form-izgara"
+          style="grid-template-columns:150px minmax(0,1fr) 160px 210px auto; padding:16px 20px">
         <label>Mevki
             <select name="mevki">
                 <option value="">Tümü</option>
@@ -36,12 +43,14 @@
                 <option value="ucuz" th:selected="${sirala == 'ucuz'}">Fiyat (ucuz)</option>
             </select>
         </label>
-        <button type="submit">Ara</button>
+        <button type="submit" style="padding:0 22px">Ara</button>
     </form>
 
-    <div class="kart">
-        <p class="aciklama" th:text="${toplamOyuncu} + ' oyuncu bulundu' + (${toplamOyuncu > 150} ? ' (ilk 150 gösteriliyor)' : '')
-              + '. Transfer yalnızca aynı mevkideki iki oyuncu arasında, o günün fiyatıyla yapılır.'"></p>
+    <div class="kart tablo-kart">
+        <div class="kart-baslik" style="font-size:14px; color:var(--soluk); display:block">
+            <b style="color:var(--murekkep)" th:text="${toplamOyuncu} + ' oyuncu bulundu' + (${toplamOyuncu > 150} ? ' (ilk 150 gösteriliyor)' : '') + '.'"></b>
+            Transfer yalnızca aynı mevkideki iki oyuncu arasında, o günün fiyatıyla yapılır.
+        </div>
         <table class="tablo">
             <thead><tr><th>Mevki</th><th>Oyuncu</th><th>Kulüp</th><th class="sayi">Fiyat</th><th class="sayi">Sezon puanı</th>
                 <th class="sayi">Form</th><th>Transfer</th></tr></thead>
@@ -54,7 +63,7 @@
                 <td class="sayi" th:text="${p.toplam_puan}"></td>
                 <td class="sayi" th:text="${p.form}"></td>
                 <td>
-                    <span class="soluk" th:if="${kadromdakiler.contains(p.oyuncu_id)}">kadronda</span>
+                    <span class="etiket" th:if="${kadromdakiler.contains(p.oyuncu_id)}">kadronda</span>
                     <form th:unless="${kadromdakiler.contains(p.oyuncu_id) or hafta == null}" method="post"
                           th:action="@{/transfer/yap}" class="satir-ici">
                         <input type="hidden" name="giren" th:value="${p.oyuncu_id}">
@@ -74,8 +83,8 @@
     </div>
 
     <h2>Transfer geçmişim</h2>
-    <div class="kart">
-        <p class="soluk" th:if="${#lists.isEmpty(gecmis)}">Henüz transfer yok.</p>
+    <div class="kart tablo-kart">
+        <p class="soluk" style="margin:0; padding:16px 20px" th:if="${#lists.isEmpty(gecmis)}">Henüz transfer yok.</p>
         <table class="tablo" th:unless="${#lists.isEmpty(gecmis)}">
             <thead><tr><th>Hafta</th><th>Tarih</th><th>Mevki</th><th>Çıkan</th><th>Giren</th><th class="sayi">Ceza</th></tr></thead>
             <tbody>
@@ -85,7 +94,7 @@
                 <td th:text="${t.mevki}"></td>
                 <td th:text="${t.cikan}"></td>
                 <td th:text="${t.giren}"></td>
-                <td class="sayi" th:text="${t.puan_cezasi}"></td>
+                <td class="sayi" th:classappend="${t.puan_cezasi < 0} ? 'ceza' : 'soluk'" th:text="${t.puan_cezasi}"></td>
             </tr>
             </tbody>
         </table>

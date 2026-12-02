@@ -5,87 +5,99 @@
 <nav th:replace="~{parcalar :: menu('veri')}"></nav>
 <main>
     <div th:replace="~{parcalar :: mesajlar}"></div>
-    <h1>Veri Yönetimi</h1>
-    <div class="sekmeler">
-        <a class="aktif" th:href="@{/editor/veri}">Kulüpler ve oyuncular</a>
-        <a th:href="@{/editor/fikstur}">Fikstür</a>
-    </div>
-    <p class="aciklama">Editör kulüp ve oyuncu ekler, oyuncunun kulübünü değiştirir. Başlangıç fiyatı yalnızca eklerken belirlenir;
-        sonrasında fiyatı yalnızca gece güncellemesi değiştirir. Mevki ve güncel fiyat güncellemesi veritabanı rolünde kapalıdır.
-        Puan geçmişi olan oyuncu silinemez (ON DELETE RESTRICT).</p>
-    <div class="satir">
-        <div class="kart" style="flex:0 0 300px">
-            <h2 style="margin-top:0">Kulüpler</h2>
-            <table class="tablo">
-                <tr th:each="k : ${kulupler}" th:classappend="${k.kulup_id == secili} ? 'vurgu'">
-                    <td><a th:href="@{/editor/veri(kulup=${k.kulup_id})}" th:text="${k.ad}"></a></td>
-                    <td th:text="${k.kisa_ad}"></td>
-                    <td class="sayi" th:text="${k.oyuncu_sayisi}"></td>
-                    <td>
-                        <form method="post" th:action="@{/editor/kulup/{id}/sil(id=${k.kulup_id})}" class="satir-ici"
-                              th:attr="data-ad=${k.ad}"
-                              onsubmit="return confirm(this.dataset.ad + ' silinsin mi? Maçı olan kulüp silinemez (ON DELETE RESTRICT).')">
-                            <button type="submit" class="ikincil" title="Kulübü sil">×</button>
-                        </form>
-                    </td>
-                </tr>
-                <tr th:classappend="${serbest} ? 'vurgu'">
-                    <td colspan="4"><a th:href="@{/editor/veri(serbest=true)}">Serbest oyuncular (kulübü olmayan)</a></td>
-                </tr>
-            </table>
-            <h2>Kulüp ekle</h2>
-            <form method="post" th:action="@{/editor/kulup}" class="form-izgara" style="grid-template-columns:1fr">
-                <label>Ad <input name="ad" required maxlength="60"></label>
-                <label>Kısa ad <input name="kisaAd" required maxlength="5"></label>
-                <label>Şehir <input name="sehir" maxlength="40"></label>
-                <button type="submit">Ekle</button>
-            </form>
+    <div class="sayfa-basi" style="margin-bottom:0">
+        <h1>Veri Yönetimi</h1>
+        <div class="sekmeler bolum">
+            <a class="aktif" th:href="@{/editor/veri}">Kulüpler ve oyuncular</a>
+            <a th:href="@{/editor/fikstur}">Fikstür</a>
         </div>
-        <div class="kart">
-            <h2 style="margin-top:0">Oyuncular</h2>
-            <table class="tablo">
-                <thead><tr><th>Mevki</th><th>Oyuncu</th><th>Doğum</th><th class="sayi">Fiyat</th><th>Kulüp değiştir</th><th></th></tr></thead>
-                <tbody>
-                <tr th:each="o : ${oyuncular}">
-                    <td><span class="etiket" th:classappend="${o.mevki}" th:text="${o.mevki}"></span></td>
-                    <td th:text="${o.ad_soyad}"></td>
-                    <td th:text="${o.dogum_tarihi}"></td>
-                    <td class="sayi" th:text="${o.guncel_fiyat}"></td>
-                    <td>
-                        <form method="post" th:action="@{/editor/oyuncu/{id}/kulup(id=${o.oyuncu_id})}" class="satir-ici">
-                            <input type="hidden" name="geri" th:value="${secili}">
-                            <select name="kulupId">
-                                <option value="">Serbest</option>
-                                <option th:each="k : ${kulupler}" th:value="${k.kulup_id}" th:text="${k.kisa_ad}"
-                                        th:selected="${k.kulup_id == o.kulup_id}"></option>
-                            </select>
-                            <button type="submit" class="ikincil">Değiştir</button>
-                        </form>
-                    </td>
-                    <td>
-                        <form method="post" th:action="@{/editor/oyuncu/{id}/sil(id=${o.oyuncu_id})}" class="satir-ici">
-                            <input type="hidden" name="geri" th:value="${secili}">
-                            <button type="submit" class="ikincil">Sil</button>
-                        </form>
-                    </td>
-                </tr>
-                </tbody>
-            </table>
-            <h2>Oyuncu ekle</h2>
-            <form method="post" th:action="@{/editor/oyuncu}" class="form-izgara">
-                <label>Ad soyad <input name="adSoyad" required maxlength="80"></label>
-                <label>Doğum tarihi <input name="dogum" type="date"></label>
-                <label>Mevki
-                    <select name="mevki"><option>KL</option><option>DF</option><option>OS</option><option>FV</option></select>
-                </label>
-                <label>Başlangıç fiyatı <input name="fiyat" type="number" step="0.1" min="4.0" value="5.0" required></label>
-                <label>Kulüp
-                    <select name="kulupId">
-                        <option th:each="k : ${kulupler}" th:value="${k.kulup_id}" th:text="${k.ad}" th:selected="${k.kulup_id == secili}"></option>
-                    </select>
-                </label>
-                <button type="submit">Ekle</button>
-            </form>
+    </div>
+    <details class="vt-notu" style="margin:12px 0 20px"><summary>Veritabanı notu</summary>
+        <p>Editör kulüp ve oyuncu ekler, oyuncunun kulübünü değiştirir. Başlangıç fiyatı yalnızca eklerken belirlenir;
+            sonrasında fiyatı yalnızca gece güncellemesi değiştirir. Mevki ve güncel fiyat güncellemesi veritabanı rolünde kapalıdır.
+            Puan geçmişi olan oyuncu silinemez (ON DELETE RESTRICT).</p></details>
+    <div style="display:grid; grid-template-columns:320px minmax(0,1fr); gap:20px; align-items:start">
+        <div>
+            <div class="kart tablo-kart">
+                <div class="kart-baslik" style="padding:14px 18px"><h2 style="font-size:21px">Kulüpler</h2></div>
+                <table class="tablo sik">
+                    <tr th:each="k : ${kulupler}" th:classappend="${k.kulup_id == secili} ? 'vurgu'">
+                        <td><a th:href="@{/editor/veri(kulup=${k.kulup_id})}" th:text="${k.ad}"></a></td>
+                        <td th:text="${k.kisa_ad}"></td>
+                        <td class="sayi" th:text="${k.oyuncu_sayisi}"></td>
+                        <td>
+                            <form method="post" th:action="@{/editor/kulup/{id}/sil(id=${k.kulup_id})}" class="satir-ici"
+                                  th:attr="data-ad=${k.ad}"
+                                  onsubmit="return confirm(this.dataset.ad + ' silinsin mi? Maçı olan kulüp silinemez (ON DELETE RESTRICT).')">
+                                <button type="submit" class="ikincil" style="height:28px; padding:0 9px" title="Kulübü sil">×</button>
+                            </form>
+                        </td>
+                    </tr>
+                    <tr th:classappend="${serbest} ? 'vurgu'">
+                        <td colspan="4"><a th:href="@{/editor/veri(serbest=true)}">Serbest oyuncular (kulübü olmayan)</a></td>
+                    </tr>
+                </table>
+            </div>
+            <div class="kart">
+                <h2 style="margin:0 0 12px; font-size:21px">Kulüp ekle</h2>
+                <form method="post" th:action="@{/editor/kulup}" class="form-izgara" style="grid-template-columns:110px minmax(0,1fr); gap:12px 10px">
+                    <label style="grid-column:1 / -1">Ad <input name="ad" required maxlength="60"></label>
+                    <label>Kısa ad <input name="kisaAd" required maxlength="5" style="font-family:var(--kod); font-size:14px; text-transform:uppercase"></label>
+                    <label>Şehir <input name="sehir" maxlength="40"></label>
+                    <button type="submit" style="grid-column:1 / -1">Ekle</button>
+                </form>
+            </div>
+        </div>
+        <div>
+            <div class="kart tablo-kart">
+                <div class="kart-baslik" style="padding:14px 18px"><h2 style="font-size:21px">Oyuncular</h2></div>
+                <table class="tablo">
+                    <thead><tr><th>Mevki</th><th>Oyuncu</th><th>Doğum</th><th class="sayi">Fiyat</th><th>Kulüp değiştir</th><th></th></tr></thead>
+                    <tbody>
+                    <tr th:each="o : ${oyuncular}">
+                        <td><span class="etiket" th:classappend="${o.mevki}" th:text="${o.mevki}"></span></td>
+                        <td th:text="${o.ad_soyad}"></td>
+                        <td th:text="${o.dogum_tarihi}"></td>
+                        <td class="sayi" th:text="${o.guncel_fiyat}"></td>
+                        <td>
+                            <form method="post" th:action="@{/editor/oyuncu/{id}/kulup(id=${o.oyuncu_id})}" class="satir-ici">
+                                <input type="hidden" name="geri" th:value="${secili}">
+                                <select name="kulupId">
+                                    <option value="">Serbest</option>
+                                    <option th:each="k : ${kulupler}" th:value="${k.kulup_id}" th:text="${k.kisa_ad}"
+                                            th:selected="${k.kulup_id == o.kulup_id}"></option>
+                                </select>
+                                <button type="submit" class="ikincil">Değiştir</button>
+                            </form>
+                        </td>
+                        <td>
+                            <form method="post" th:action="@{/editor/oyuncu/{id}/sil(id=${o.oyuncu_id})}" class="satir-ici">
+                                <input type="hidden" name="geri" th:value="${secili}">
+                                <button type="submit" class="ikincil">Sil</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="kart">
+                <h2 style="margin:0 0 14px; font-size:21px">Oyuncu ekle</h2>
+                <form method="post" th:action="@{/editor/oyuncu}" class="form-izgara"
+                      style="grid-template-columns:minmax(0,1.4fr) 150px 90px 120px minmax(0,1fr) auto; gap:12px">
+                    <label>Ad soyad <input name="adSoyad" required maxlength="80"></label>
+                    <label>Doğum tarihi <input name="dogum" type="date" style="padding:0 8px; font-size:14px"></label>
+                    <label>Mevki
+                        <select name="mevki"><option>KL</option><option>DF</option><option>OS</option><option>FV</option></select>
+                    </label>
+                    <label>Başlangıç fiyatı <input name="fiyat" type="number" step="0.1" min="4.0" value="5.0" required></label>
+                    <label>Kulüp
+                        <select name="kulupId">
+                            <option th:each="k : ${kulupler}" th:value="${k.kulup_id}" th:text="${k.ad}" th:selected="${k.kulup_id == secili}"></option>
+                        </select>
+                    </label>
+                    <button type="submit">Ekle</button>
+                </form>
+            </div>
         </div>
     </div>
 </main>

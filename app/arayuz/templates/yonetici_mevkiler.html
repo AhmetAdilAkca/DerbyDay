@@ -5,23 +5,26 @@
 <nav th:replace="~{parcalar :: menu('kurallar')}"></nav>
 <main>
     <div th:replace="~{parcalar :: mesajlar}"></div>
-    <h1>Kurallar ve mevkiler</h1>
-    <div class="sekmeler">
-        <a th:href="@{/yonetici/kurallar}">Puan kuralları</a>
-        <a class="aktif" th:href="@{/yonetici/mevkiler}">Oyuncu mevkileri</a>
+    <div class="sayfa-basi" style="margin-bottom:0">
+        <h1>Kurallar ve mevkiler</h1>
+        <div class="sekmeler bolum">
+            <a th:href="@{/yonetici/kurallar}">Puan kuralları</a>
+            <a class="aktif" th:href="@{/yonetici/mevkiler}">Oyuncu mevkileri</a>
+        </div>
     </div>
-    <p class="aciklama">Oyuncunun mevkii kadro kotasını (kural 2), dizilişi (kural 5) ve puan kurallarını belirler. Puan kuralları gibi
-        oyuncu mevkileri de yalnızca sezon başlamadan değiştirilebilir (kural 12); veri editörünün veritabanı rolünde
-        Oyuncu.mevki güncellemesi kapalıdır.</p>
-    <div class="satir">
-        <div class="kart" style="flex:0 0 260px">
-            <table class="tablo">
+    <details class="vt-notu" style="margin:12px 0 20px"><summary>Veritabanı notu</summary>
+        <p>Oyuncunun mevkii kadro kotasını (kural 2), dizilişi (kural 5) ve puan kurallarını belirler. Puan kuralları gibi
+            oyuncu mevkileri de yalnızca sezon başlamadan değiştirilebilir (kural 12); veri editörünün veritabanı rolünde
+            Oyuncu.mevki güncellemesi kapalıdır.</p></details>
+    <div style="display:grid; grid-template-columns:280px minmax(0,1fr); gap:20px; align-items:start">
+        <div class="kart tablo-kart" style="margin:0">
+            <table class="tablo sik">
                 <tr th:each="k : ${kulupler}" th:classappend="${k.kulup_id == secili} ? 'vurgu'">
                     <td><a th:href="@{/yonetici/mevkiler(kulup=${k.kulup_id})}" th:text="${k.ad}"></a></td>
                 </tr>
             </table>
         </div>
-        <div class="kart">
+        <div class="kart tablo-kart" style="margin:0">
             <table class="tablo">
                 <thead><tr><th>Oyuncu</th><th>Kulüp</th><th class="sayi">Fiyat</th><th>Mevki</th></tr></thead>
                 <tbody>
@@ -32,6 +35,7 @@
                     <td>
                         <form method="post" th:action="@{/yonetici/mevkiler/{id}(id=${o.oyuncu_id})}" class="satir-ici">
                             <input type="hidden" name="geri" th:value="${secili}">
+                            <span class="etiket" th:classappend="${o.mevki}" th:text="${o.mevki}"></span>
                             <select name="mevki">
                                 <option th:each="m : ${#strings.arraySplit('KL,DF,OS,FV', ',')}" th:value="${m}" th:text="${m}"
                                         th:selected="${m == o.mevki}"></option>

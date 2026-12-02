@@ -3,29 +3,37 @@
 <head th:replace="~{parcalar :: head('Sonuç girişi')}"></head>
 <body>
 <nav th:replace="~{parcalar :: menu('maclar')}"></nav>
-<main>
-    <p><a th:href="@{/editor/maclar(hafta=${mac.hafta_id})}">← Maç Merkezi</a></p>
+<main style="padding-bottom:0">
+    <a class="geri" th:href="@{/editor/maclar(hafta=${mac.hafta_id})}">← Maç Merkezi</a>
     <div class="mesaj hata" th:if="${hata}" th:text="${hata}"></div>
-    <h1 th:text="'Sonuç, kadro ve olay girişi: ' + ${mac.ev} + ' – ' + ${mac.deplasman}"></h1>
-    <p class="aciklama" th:text="${mac.hafta_no} + '. hafta (' + ${mac.hafta_durumu} + ') · ' + ${mac.durum} + ' · '
-          + ${#dates.format(mac.baslama_zamani, 'dd.MM.yyyy HH:mm')}"></p>
-    <p class="aciklama">Skor, maç kadrosu ve olaylar Mac, MacKadrosu, Olay, Gol, Kart ve Degisiklik tablolarına tek transaction'da yazılır.
-        Dakikası boş bırakılan oyuncu kadroda değildir. Gol olaylarının sayısı skorla (kendi kalesine gol rakibe yazılır), olaylardaki
-        oyuncular maç kadrosuyla tutmazsa ya da maçın haftası kapanmışsa tüm kayıt ROLLBACK ile geri alınır.</p>
+    <h1 style="font-size:36px; line-height:1.1; margin:0" th:text="'Sonuç, kadro ve olay girişi: ' + ${mac.ev} + ' – ' + ${mac.deplasman}"></h1>
+    <div class="soluk" style="margin-top:8px; font-size:14px" th:text="${mac.hafta_no} + '. hafta (' + ${mac.hafta_durumu} + ') · ' + ${mac.durum} + ' · '
+          + ${#dates.format(mac.baslama_zamani, 'dd.MM.yyyy HH:mm')}"></div>
+    <p style="margin:12px 0 0; color:var(--koyu-gri)">Dakikası boş bırakılan oyuncu kadroda değildir.</p>
+    <details class="vt-notu" style="margin:6px 0 20px"><summary>Veritabanı notu</summary>
+        <p>Skor, maç kadrosu ve olaylar Mac, MacKadrosu, Olay, Gol, Kart ve Degisiklik tablolarına tek transaction'da yazılır.
+            Gol olaylarının sayısı skorla (kendi kalesine gol rakibe yazılır), olaylardaki oyuncular maç kadrosuyla tutmazsa ya da
+            maçın haftası kapanmışsa tüm kayıt ROLLBACK ile geri alınır.</p></details>
 
     <form method="post" th:action="@{/editor/mac/{id}/gir(id=${mac.mac_id})}" id="giris">
-        <div class="kart form-izgara">
-            <label><span th:text="${mac.ev} + ' (ev) skoru'"></span>
-                <input name="evSkor" type="number" min="0" max="30" required th:value="${evSkor}"></label>
-            <label><span th:text="${mac.deplasman} + ' (deplasman) skoru'"></span>
-                <input name="depSkor" type="number" min="0" max="30" required th:value="${depSkor}"></label>
-            <span class="soluk" id="gol-ozeti"></span>
+        <div class="kart skor-girisi" style="padding:20px 24px">
+            <label class="takim" for="evSkor" style="text-align:right"><span th:text="${mac.ev}"></span> <small>(ev) skoru</small></label>
+            <input id="evSkor" name="evSkor" type="number" min="0" max="30" required th:value="${evSkor}">
+            <span style="font-family:var(--baslik); font-weight:700; font-size:30px; color:var(--soluk-2)">–</span>
+            <input id="depSkor" name="depSkor" type="number" min="0" max="30" required th:value="${depSkor}">
+            <span style="display:flex; align-items:center; gap:14px">
+                <label class="takim" for="depSkor"><span th:text="${mac.deplasman}"></span> <small>(deplasman) skoru</small></label>
+                <span id="gol-ozeti" style="margin-left:auto"></span>
+            </span>
         </div>
 
-        <div class="iki-sutun">
-            <div class="kart" th:each="t : ${taraflar}">
-                <h2 style="margin-top:0" th:text="${t.baslik} + ' · maç kadrosu'"></h2>
-                <table class="tablo">
+        <div class="iki-sutun" style="margin-bottom:20px">
+            <div class="kart tablo-kart" style="margin:0" th:each="t : ${taraflar}">
+                <div class="kart-baslik" style="justify-content:space-between; padding:14px 20px">
+                    <h2 style="font-size:21px" th:text="${t.baslik} + ' · maç kadrosu'"></h2>
+                    <span class="hap iyi ilk11-sayaci" th:attr="data-taraf=${t.taraf}"></span>
+                </div>
+                <table class="tablo sik">
                     <thead><tr><th>Mevki</th><th>Oyuncu</th><th>İlk 11</th><th class="sayi">Dakika</th></tr></thead>
                     <tbody>
                     <tr th:each="o : ${t.oyuncular}">
@@ -38,23 +46,29 @@
                     </tr>
                     </tbody>
                 </table>
-                <p class="soluk ilk11-sayaci" th:attr="data-taraf=${t.taraf}"></p>
             </div>
         </div>
 
-        <div class="kart">
-            <h2 style="margin-top:0">Olaylar</h2>
-            <p class="aciklama">Gol: oyuncu golü atan, ayrıntıda asist. Oyuncu değişikliği: oyuncu çıkan, ayrıntıda giren.
-                Olaylar dakikaya göre sıralanıp sıra numarası verilir.</p>
+        <div class="kart tablo-kart">
+            <div class="kart-baslik">
+                <h2>Olaylar</h2>
+                <p class="aciklama">Gol: oyuncu golü atan, ayrıntıda asist. Oyuncu değişikliği: oyuncu çıkan, ayrıntıda giren.</p>
+                <details class="vt-notu" style="margin:0"><summary>Veritabanı notu</summary>
+                    <p>Olaylar dakikaya göre sıralanıp sıra numarası verilir.</p></details>
+            </div>
             <table class="tablo">
                 <thead><tr><th>Dakika</th><th>Olay</th><th>Oyuncu</th><th>Ayrıntı</th><th></th></tr></thead>
                 <tbody id="olaylar">
                 <th:block th:each="s : ${olaySatirlari}"><tr th:replace="~{this :: olaySatiri(${s})}"></tr></th:block>
                 </tbody>
             </table>
-            <p><button type="button" class="ikincil" onclick="olayEkle()">+ Olay ekle</button></p>
+            <div style="padding:14px 20px"><button type="button" class="ikincil" style="height:36px; padding:0 14px; font-size:14px"
+                                                    onclick="olayEkle()">+ Olay ekle</button></div>
         </div>
-        <button type="submit">Sonucu kaydet (tek transaction)</button>
+        <div class="alt-cubuk">
+            <span class="soluk" style="font-size:14px" id="alt-ozet"></span>
+            <button type="submit">Sonucu kaydet (tek transaction)</button>
+        </div>
     </form>
 
     <!-- Yeni olay satiri sablonu (form disinda; JavaScript kopyalar) -->
@@ -127,6 +141,12 @@
         document.getElementById('olaylar').appendChild(tr);
         alanlar(tr.querySelector('[name=olay_tip]'));
     }
+    function kalin(metin, renk) {
+        const b = document.createElement('b');
+        b.textContent = metin;
+        b.style.color = renk;
+        return b;
+    }
     function ozetle() {
         const gol = {EV: 0, DEP: 0};
         document.querySelectorAll('#olaylar tr').forEach(tr => {
@@ -137,14 +157,24 @@
             const kendi = tr.querySelector('[name=olay_goltipi]').value === 'KENDI_KALESINE';
             gol[kendi ? (taraf === 'EV' ? 'DEP' : 'EV') : taraf]++;
         });
-        document.getElementById('gol-ozeti').textContent = 'Gol olayları: ' + gol.EV + ' - ' + gol.DEP;
+        const ev = document.querySelector('[name=evSkor]').value, dep = document.querySelector('[name=depSkor]').value;
+        const tutuyor = ev !== '' && dep !== '' && Number(ev) === gol.EV && Number(dep) === gol.DEP;
+        const ozet = document.getElementById('gol-ozeti');
+        ozet.textContent = 'Gol olayları: ' + gol.EV + ' - ' + gol.DEP + (tutuyor ? ' ✓' : ' ✗');
+        ozet.className = tutuyor ? 'tutuyor' : 'tutmuyor';
+        document.getElementById('alt-ozet').replaceChildren('Skor ',
+            kalin((ev === '' ? '–' : ev) + ' - ' + (dep === '' ? '–' : dep), 'var(--murekkep)'),
+            ' · Gol olayları ', kalin(gol.EV + ' - ' + gol.DEP, tutuyor ? 'var(--basari)' : 'var(--hata)'));
         document.querySelectorAll('.ilk11-sayaci').forEach(p => {
             const n = document.querySelectorAll('input[type=checkbox][data-taraf=' + p.dataset.taraf + ']:checked').length;
             p.textContent = 'İlk 11: ' + n + ' oyuncu' + (n === 11 ? ' ✓' : ' (11 olmalı)');
+            p.classList.toggle('iyi', n === 11);
+            p.classList.toggle('kotu', n !== 11);
         });
     }
     document.querySelectorAll('#olaylar [name=olay_tip]').forEach(alanlar);
     document.querySelectorAll('input[type=checkbox][data-taraf]').forEach(c => c.addEventListener('change', ozetle));
+    document.querySelectorAll('[name=evSkor], [name=depSkor]').forEach(i => i.addEventListener('input', ozetle));
     ozetle();
 </script>
 </body>

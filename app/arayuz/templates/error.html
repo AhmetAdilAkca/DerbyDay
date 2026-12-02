@@ -5,13 +5,15 @@
 <body>
 <nav th:replace="~{parcalar :: menu('')}"></nav>
 <main>
-    <h1 th:text="${status} + ' · ' + (${status == 403} ? 'Erişim yok' : (${status == 404} ? 'Sayfa bulunamadı' : 'Hata'))">Hata</h1>
-    <div class="mesaj hata"
-         th:text="${status == 403} ? 'Bu menü hesap türünüz için kapalı.'
+    <div class="kart hata-kart">
+        <div class="kod" th:text="${status}">500</div>
+        <h1 th:text="${status == 403} ? 'Erişim yok' : (${status == 404} ? 'Sayfa bulunamadı' : 'Hata')">Hata</h1>
+        <p th:text="${status == 403} ? 'Bu menü hesap türünüz için kapalı.'
                   : (${status == 404} ? 'Aradığınız sayfa bulunamadı.'
                   : (${status == 400} ? 'İstek eksik ya da hatalı (ör. sayı beklenen alana metin girildi).'
-                  : 'Beklenmeyen bir hata oluştu; yarım kalmış bir veritabanı işlemi varsa geri alındı (ROLLBACK).'))"></div>
-    <a class="dugme ikincil" th:href="@{/}">Ana sayfaya dön</a>
+                  : 'Beklenmeyen bir hata oluştu; yarım kalmış bir veritabanı işlemi varsa geri alındı (ROLLBACK).'))"></p>
+        <a class="dugme ikincil" th:href="@{/}">Ana sayfaya dön</a>
+    </div>
 </main>
 </body>
 </html>

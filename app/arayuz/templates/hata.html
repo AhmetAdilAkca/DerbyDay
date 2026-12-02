@@ -4,8 +4,10 @@
 <body>
 <nav th:replace="~{parcalar :: menu('')}"></nav>
 <main>
-    <div class="mesaj hata" th:text="${mesaj}"></div>
-    <a class="dugme ikincil" th:href="@{/}">Ana sayfaya dön</a>
+    <div class="kart hata-kart">
+        <div class="mesaj hata" style="text-align:left" th:text="${mesaj}"></div>
+        <a class="dugme ikincil" th:href="@{/}">Ana sayfaya dön</a>
+    </div>
 </main>
 </body>
 </html>
