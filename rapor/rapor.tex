@@ -93,7 +93,7 @@
 
 \author{
 \IEEEauthorblockN{Ahmet Adil Akça}
-\IEEEauthorblockA{Bilgisayar Mühendisliği Bölümü\\
+\IEEEauthorblockA{Yapay Zeka Mühendisliği Bölümü\\
 TOBB Ekonomi ve Teknoloji Üniversitesi\\
 Öğrenci no: 231401021}
 \and
@@ -356,7 +356,7 @@ transaction'a dahil DDL, \texttt{COPY} ile toplu yükleme, pencere fonksiyonlar�
 ANALYZE} desteği bu projenin her aşamasında kullanılmıştır \cite{pgdocs}. Uygulama üç katmanlıdır: sunum
 (\texttt{web}), iş (\texttt{servis}) ve veri (\texttt{db}) katmanları; veritabanına yalnızca veri katmanı JDBC ile erişir
 (Şekil~\ref{fig:mimari}, Kısım~\ref{sec:mimari}). Uygulama Java~17+ ile derlenir (çalıştırmada
-Eclipse Temurin~21), Spring Boot~3.3, Thymeleaf ve HikariCP bağlantı havuzuyla yazılmıştır; veritabanına yalnızca
+Java~21), Spring Boot~3.3, Thymeleaf ve HikariCP bağlantı havuzuyla yazılmıştır; veritabanına yalnızca
 PostgreSQL JDBC sürücüsüyle bağlanır ve ORM kullanmaz \cite{springboot,hikari,jdbc}. Sentetik veri Python~3 ve Faker
 (sürümü sabitlenmiş) ile üretilmiştir \cite{faker}.
 
@@ -745,6 +745,13 @@ planlayıcının indeks taramaları kapatılarak (\texttt{SET LOCAL enable\_inde
 \texttt{enable\_indexonlyscan = off}) elde edilir \cite{pgplanner}; birincil anahtar indeksleri de kullanılmadığı için bu
 karşılaştırma demo amaçlıdır, tablodaki ölçümler gerçek \texttt{DROP INDEX} ile alınmıştır.
 
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=0.8\textwidth]{ekran_rapor.png}
+\caption{Raporlar: S2 için indeks taramaları kapalı ve indeksli planlar, tahmini maliyet ve gerçek süre oranları.}
+\label{fig:ekran-rapor}
+\end{figure*}
+
 \subsection{Transaction Yönetimi}
 Birden fazla satırı ya da tabloyu değiştiren on işlem tek transaction içinde yürür (Tablo~\ref{tab:tx}).
 Transaction yönetimi veri katmanında tek bir metotta toplanmıştır (Liste~\ref{lst:islem}): \texttt{setAutoCommit(false)}
@@ -810,6 +817,33 @@ sonucu işlemleri hafta satırını \texttt{FOR SHARE} ile tuttuğu için hafta 
 \textbf{Ertelenmiş kısıt.} Fikstürü oluşturulmuş bir ligden ayrılma isteğinde DELETE başarılı görünür, ancak
 LigMaci'nın \texttt{DEFERRABLE INITIALLY DEFERRED} yabancı anahtarı COMMIT anında ihlali yakalar ve transaction geri
 alınır. Lig silindiğinde ise eşleşmeler OzelLig üzerinden aynı transaction'da silindiği için engel oluşmaz.
+
+\begin{figure*}[!t]
+\centering
+\begin{minipage}[t]{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{ekran_takim.png}\\ \footnotesize (a) Takımım: ilk 11, kaptan ve diziliş denetimi
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{ekran_puanlarim.png}\\ \footnotesize (b) Puanlarım: olay sayısı ve parantez içinde o olaydan
+gelen puan; kaptan $\times 2$, yedekler soluk
+\end{minipage}
+\caption{Menajer ekranları.}
+\label{fig:ekran-menajer}
+\end{figure*}
+
+\begin{figure*}[!t]
+\centering
+\begin{minipage}[t]{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{ekran_mac_merkezi.png}\\ \footnotesize (a) Maç Merkezi, ``Hatalı skorla dene'': ``Gol olayı
+sayısı skorla tutmuyor (skor 5-1, gol olayları 4-1). Tüm maç kaydı geri alındı (ROLLBACK).''
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{ekran_elle_giris.png}\\ \footnotesize (b) Elle sonuç, kadro ve olay girişi: skor 1-0 ve yalnızca
+bir kart olayı girildi; aynı mesajla (gol olayları 0-0) geri alındı, form girilen değerlerle döndü
+\end{minipage}
+\caption{Veri editörü ekranları ve transaction 6'nın ROLLBACK davranışı.}
+\label{fig:ekran-editor}
+\end{figure*}
 
 \subsection{Uçtan Uca Testler}
 \label{sec:test}
@@ -882,40 +916,6 @@ hangi veritabanı rolüyle bağlı olduğu gösterilir. Takımım ilk 11'i saha 
 görünümünden de yapılabilir); sayfalardaki açılır ``Veritabanı notu'' bölümleri o ekranın transaction, kilit ve rol
 ayrıntılarını anlatır.
 
-
-\begin{figure*}[!t]
-\centering
-\begin{minipage}[t]{0.49\textwidth}\centering
-\includegraphics[width=\linewidth]{ekran_takim.png}\\ \footnotesize (a) Takımım: ilk 11, kaptan ve diziliş denetimi
-\end{minipage}\hfill
-\begin{minipage}[t]{0.49\textwidth}\centering
-\includegraphics[width=\linewidth]{ekran_puanlarim.png}\\ \footnotesize (b) Puanlarım: olay sayısı ve parantez içinde o olaydan
-gelen puan; kaptan $\times 2$, yedekler soluk
-\end{minipage}
-\caption{Menajer ekranları.}
-\label{fig:ekran-menajer}
-\end{figure*}
-
-\begin{figure*}[!t]
-\centering
-\begin{minipage}[t]{0.49\textwidth}\centering
-\includegraphics[width=\linewidth]{ekran_mac_merkezi.png}\\ \footnotesize (a) Maç Merkezi, ``Hatalı skorla dene'': ``Gol olayı
-sayısı skorla tutmuyor (skor 5-1, gol olayları 4-1). Tüm maç kaydı geri alındı (ROLLBACK).''
-\end{minipage}\hfill
-\begin{minipage}[t]{0.49\textwidth}\centering
-\includegraphics[width=\linewidth]{ekran_elle_giris.png}\\ \footnotesize (b) Elle sonuç, kadro ve olay girişi: skor 1-0 ve yalnızca
-bir kart olayı girildi; aynı mesajla (gol olayları 0-0) geri alındı, form girilen değerlerle döndü
-\end{minipage}
-\caption{Veri editörü ekranları ve transaction 6'nın ROLLBACK davranışı.}
-\label{fig:ekran-editor}
-\end{figure*}
-
-\begin{figure*}[!t]
-\centering
-\includegraphics[width=0.8\textwidth]{ekran_rapor.png}
-\caption{Raporlar: S2 için indeks taramaları kapalı ve indeksli planlar, tahmini maliyet ve gerçek süre oranları.}
-\label{fig:ekran-rapor}
-\end{figure*}
 
 \subsection{Örnek Kullanım: Bir Haftanın Yaşam Döngüsü}
 Demo, verinin sezon ortası durumundan başlayarak bir haftanın tamamını uygulama üzerinden yürütür; adımların ayrıntısı
