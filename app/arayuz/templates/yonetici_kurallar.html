@@ -15,7 +15,7 @@
     <details class="vt-notu" style="margin:12px 0 20px"><summary>Veritabanı notu</summary>
         <p>Puan değerleri PuanKurali tablosunda (sezon, mevki, kural) anahtarıyla tutulur. Bir sezonun kuralları yalnızca
             o sezon başlamadan değiştirilebilir; böylece geçmiş haftalar kendi kurallarıyla hesaplanmış olarak kalır.</p></details>
-    <div style="display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:20px; align-items:start">
+    <div class="dar-tek" style="display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:20px; align-items:start">
         <div class="kart tablo-kart" style="margin:0">
             <div class="kart-baslik" style="padding:14px 20px" th:if="${!#lists.isEmpty(kurallar)}">
                 <h2 style="font-size:21px" th:text="'Sezon ' + ${kurallar[0].sezon}"></h2>

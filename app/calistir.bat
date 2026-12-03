@@ -9,9 +9,23 @@ rem =====================================================================
 setlocal
 cd /d "%~dp0"
 
-where java >nul 2>nul
+rem Maven JAVA_HOME tanimliysa onu, degilse PATH'teki java'yi kullanir; ayni Java'nin surumu denetlenir.
+set "JAVA_EXE=java"
+if defined JAVA_HOME if exist "%JAVA_HOME%\bin\java.exe" set "JAVA_EXE=%JAVA_HOME%\bin\java.exe"
+call "%JAVA_EXE%" -version >nul 2>nul
 if errorlevel 1 (
     echo Java bulunamadi. Java 17 ya da ustu bir JDK kurun ^(ornegin Eclipse Temurin 21^) ve tekrar deneyin.
+    pause
+    exit /b 1
+)
+set "JSURUM="
+for /f "tokens=3" %%v in ('call "%JAVA_EXE%" -version 2^>^&1 ^| findstr /i /c:"version"') do if not defined JSURUM set "JSURUM=%%~v"
+set "JANA=17"
+for /f "delims=." %%m in ("%JSURUM%") do set "JANA=%%m"
+if "%JANA%"=="1" set "JANA=8"
+if %JANA% LSS 17 (
+    echo Java %JSURUM% bulundu; Java 17 ya da ustu bir JDK gerekli ^(ornegin Eclipse Temurin 21^).
+    echo Kullanilan: %JAVA_EXE%  ^(JAVA_HOME tanimliysa Maven onu kullanir^)
     pause
     exit /b 1
 )

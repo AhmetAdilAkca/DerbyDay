@@ -176,6 +176,8 @@
     document.querySelectorAll('input[type=checkbox][data-taraf]').forEach(c => c.addEventListener('change', ozetle));
     document.querySelectorAll('[name=evSkor], [name=depSkor]').forEach(i => i.addEventListener('input', ozetle));
     ozetle();
+    // Geri tusuyla donuste tarayici alanlari geri yukleyebilir; ozetler formla ayni kalsin
+    window.addEventListener('pageshow', () => { document.querySelectorAll('#olaylar [name=olay_tip]').forEach(alanlar); ozetle(); });
 </script>
 </body>
 </html>

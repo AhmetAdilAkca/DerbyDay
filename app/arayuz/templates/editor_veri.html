@@ -16,7 +16,7 @@
         <p>Editör kulüp ve oyuncu ekler, oyuncunun kulübünü değiştirir. Başlangıç fiyatı yalnızca eklerken belirlenir;
             sonrasında fiyatı yalnızca gece güncellemesi değiştirir. Mevki ve güncel fiyat güncellemesi veritabanı rolünde kapalıdır.
             Puan geçmişi olan oyuncu silinemez (ON DELETE RESTRICT).</p></details>
-    <div style="display:grid; grid-template-columns:320px minmax(0,1fr); gap:20px; align-items:start">
+    <div class="dar-tek" style="display:grid; grid-template-columns:320px minmax(0,1fr); gap:20px; align-items:start">
         <div>
             <div class="kart tablo-kart">
                 <div class="kart-baslik" style="padding:14px 18px"><h2 style="font-size:21px">Kulüpler</h2></div>
@@ -82,7 +82,7 @@
             </div>
             <div class="kart">
                 <h2 style="margin:0 0 14px; font-size:21px">Oyuncu ekle</h2>
-                <form method="post" th:action="@{/editor/oyuncu}" class="form-izgara"
+                <form method="post" th:action="@{/editor/oyuncu}" class="form-izgara dar-iki"
                       style="grid-template-columns:minmax(0,1.4fr) 150px 90px 120px minmax(0,1fr) auto; gap:12px">
                     <label>Ad soyad <input name="adSoyad" required maxlength="80"></label>
                     <label>Doğum tarihi <input name="dogum" type="date" style="padding:0 8px; font-size:14px"></label>

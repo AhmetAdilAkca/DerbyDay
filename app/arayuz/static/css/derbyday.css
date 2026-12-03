@@ -59,7 +59,7 @@ h3 { font-family: var(--baslik); font-weight: 700; font-size: 17px; margin: 0 0 
 .geri { display: inline-block; margin-bottom: 12px; font-size: 14px; font-weight: 600; text-decoration: none; }
 .kart { background: var(--yuzey); border: 1px solid var(--cizgi); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
 .kart > h2:first-child { margin-top: 0; }
-.kart.tablo-kart { padding: 0; overflow: hidden; }
+.kart.tablo-kart { padding: 0; overflow-x: auto; overflow-y: hidden; }
 .kart-baslik { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 16px 20px; border-bottom: 1px solid var(--cizgi); }
 .kart-baslik h2 { margin: 0; font-size: 22px; }
 .kart-baslik .aciklama, .kart-baslik details { flex-basis: 100%; margin: 0; }
@@ -371,5 +371,10 @@ main.giris h1 { font-size: 30px; margin: 0 0 20px; }
     .dongu { grid-template-columns: 1fr; gap: 10px; } .dongu .ok { display: none; }
     .saha-sira { gap: 10px; } .oyuncu-pul { width: 92px; }
     .skor-girisi { grid-template-columns: 1fr auto auto auto; } .skor-girisi > :last-child { grid-column: 1 / -1; }
+    /* satir ici sabit izgaralar (sablonlarda style=) dar ekranda tek ya da iki sutuna iner */
+    .dar-tek { grid-template-columns: 1fr !important; }
+    .dar-iki { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 }
+/* 1024 px projektor: Puanlarim tablosunun 13 sutunu basliklar iki satira inerek sigar */
+@media (max-width: 1100px) { #puan-dokumu th { white-space: normal; } }
 @media print { nav.ust, .alt-cubuk, details.vt-notu > summary { display: none; } }

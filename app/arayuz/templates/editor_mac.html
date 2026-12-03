@@ -18,7 +18,7 @@
             <span th:text="${#dates.format(mac.baslama_zamani, 'dd.MM.yyyy HH:mm')}"></span>
         </div>
     </div>
-    <div class="iki-sutun" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)" th:with="sikTablo=true">
+    <div class="iki-sutun dar-tek" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)" th:with="sikTablo=true">
         <div class="kart tablo-kart" style="margin:0">
             <div class="kart-baslik"><h2>Olaylar</h2></div>
             <div style="overflow-x:auto"><th:block th:insert="~{parcalar :: tablo(${olaylar})}"></th:block></div>

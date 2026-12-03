@@ -28,7 +28,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Uctan uca senaryo testleri: uygulamanin is katmani (9 transaction), veri katmani (rol bazli baglanti
+ * Uctan uca senaryo testleri: uygulamanin is katmani (10 transaction), veri katmani (rol bazli baglanti
  * havuzlari, RLS, hata cevirisi) ve sunum katmanindaki yetki denetimi gercek PostgreSQL veritabaniyla sinanir.
  * <p>
  * Testler, toplu yuklenmis derbyday veritabaninin bir KOPYASINDA (derbyday_test) calisir; kopyayi
@@ -330,7 +330,9 @@ class UctanUcaTest {
         assertTrue(hafta.sonFiyatGunu().isBefore(LocalDate.now()), "hazirlik adimi bugunun fiyatlarini geri almis olmali");
         int cikan = mevkidekiKadroOyuncusu(takim1, "DF", true);
         int giren = alinabilir(takim1, "DF", false);
+        Map<String, Object> once = takimSatiri(takim1);
         ret(() -> transfer.transferYap(menajer1, acikHafta, cikan, giren), "kural 9");
+        assertEquals(once, takimSatiri(takim1), "bakiye ve transfer hakki degismemeli");
         assertEquals(0, sayi("SELECT COUNT(*) FROM Transfer WHERE takim_id = ?", takim1));
     }
 
@@ -780,7 +782,16 @@ class UctanUcaTest {
         for (AnalitikServisi.Sorgu s : analitik.sorgular()) {
             List<Map<String, Object>> sonuc = analitik.calistir(Rol.ANALIST, s.kod(), p);
             assertNotNull(sonuc, s.kod());
-            if (!s.kod().equals("S5")) assertFalse(sonuc.isEmpty(), s.kod() + " sonuc dondurmeli");
+            if (s.kod().equals("S8")) {
+                // S8'in penceresi son fiyat gunu - 28; sentetik veri 30 Kasim 2026'da bittigi icin
+                // 29 Aralik 2026'dan sonra bos donebilir. Bos olmama kosulunu birebir denetle.
+                int artan = sayi("""
+                        SELECT COUNT(*) FROM Oyuncu o JOIN OyuncuFiyatGecmisi f ON f.oyuncu_id = o.oyuncu_id
+                        WHERE o.kulup_id IS NOT NULL AND o.guncel_fiyat > f.fiyat
+                          AND f.tarih = (SELECT MAX(tarih) FROM OyuncuFiyatGecmisi) - 28""");
+                assertEquals(artan > 0, !sonuc.isEmpty(),
+                        "S8 yalnizca son 28 gunde fiyati artan oyuncu varsa sonuc dondurur (artan: " + artan + ")");
+            } else if (!s.kod().equals("S5")) assertFalse(sonuc.isEmpty(), s.kod() + " sonuc dondurmeli");
             sorgu++;
         }
         assertEquals(13, sorgu, "8 analitik + 5 indeks deneyi sorgusu");

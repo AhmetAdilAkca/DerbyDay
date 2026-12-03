@@ -91,7 +91,7 @@ LIMIT 20;
 
 -- ---------------------------------------------------------------------
 -- S4. Mevki ortalamasindan iyi fiyat/performans sunan oyuncular
---     Oyuncu, Kulup, MacKadrosu, Mac, v_oyuncu_hafta_puani
+--     Oyuncu, Kulup, MacKadrosu, Mac, Hafta, v_oyuncu_hafta_puani
 --     alt sorgu: mevki ortalamasi (iliskili) | GROUP BY; HAVING en az 5 macta 60+ dk
 -- ---------------------------------------------------------------------
 \echo '== S4 Fiyat/performans: mevki ortalamasinin ustundekiler'
@@ -155,7 +155,7 @@ ORDER BY kaybedilen_puan DESC;
 
 -- ---------------------------------------------------------------------
 -- S6. H2H puan durumu
---     LigMaci, TakimHaftaPuani (2 kez), FanteziTakim, Hafta
+--     LigMaci, TakimHaftaPuani (2 kez), FanteziTakim
 --     alt sorgu: mac basina iki satir (UNION ALL) | GROUP BY; RANK OVER
 -- ---------------------------------------------------------------------
 \echo '== S6 H2H puan durumu'
@@ -189,7 +189,7 @@ ORDER BY sira;
 -- ---------------------------------------------------------------------
 -- S7. 90 dakika basina gol katkisi en yuksek oyuncular (mevki bazinda ilk 5, kaleciler haric)
 --     Olay, Gol, MacKadrosu, Oyuncu, Kulup
---     alt sorgu: oyuncunun toplam dakikasi | GROUP BY; HAVING >= 900 dk; RANK OVER mevki
+--     alt sorgu: oyuncunun toplam dakikasi | GROUP BY; HAVING >= 900 dk; RANK OVER mevki (kaleciler haric, mevki basina ilk 5)
 -- ---------------------------------------------------------------------
 \echo '== S7 90 dakika basina gol katkisi'
 SELECT * FROM (

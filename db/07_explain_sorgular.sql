@@ -69,7 +69,7 @@ WHERE f.hafta_no = (SELECT MAX(hafta_no) FROM Hafta
 ORDER BY f.form DESC
 LIMIT 20;
 
-\qecho '### S4 Fiyat/performans                    [ix_mackadrosu_oyuncu]'
+\qecho '### S4 Fiyat/performans'
 EXPLAIN (ANALYZE, COSTS ON, TIMING ON, SUMMARY ON)
 WITH oyuncu_ozet AS (
     SELECT o.oyuncu_id, o.ad_soyad, o.mevki, k.kisa_ad, o.guncel_fiyat,
@@ -153,7 +153,7 @@ JOIN FanteziTakim ft ON ft.takim_id = s.takim_id
 GROUP BY ft.takim_id, ft.takim_adi
 ORDER BY sira;
 
-\qecho '### S7 90 dk basina gol katkisi            [ix_mackadrosu_oyuncu, ix_olay_oyuncu_tip]'
+\qecho '### S7 90 dk basina gol katkisi'
 EXPLAIN (ANALYZE, COSTS ON, TIMING ON, SUMMARY ON)
 SELECT * FROM (
     SELECT o.ad_soyad, k.kisa_ad, o.mevki, d.dakika,

@@ -5,6 +5,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import db.Db;
+import db.IsKuraliHatasi;
 import servis.*;
 
 import java.math.BigDecimal;
@@ -54,7 +55,7 @@ public class MenajerDenetleyici {
                           RedirectAttributes ra) {
         return Sonuc.calistir(ra, "/takim", () -> {
             kadro.kadroOlustur(o.kullaniciId(), takimAdi, oyuncular == null ? List.of() : oyuncular);
-            return "Takımınız kuruldu; genel lige ve kulüp liginize katıldınız.";
+            return "Takımınız kuruldu; genel lige ve (kayıtta seçtiyseniz) taraftarı olduğunuz kulübün ligine katıldınız.";
         });
     }
 
@@ -124,7 +125,9 @@ public class MenajerDenetleyici {
     @GetMapping("/oyuncu/{id}")
     @Yetki({"KULLANICI", "ANALIST"})
     public String oyuncu(@SessionAttribute("oturum") Oturum o, @PathVariable int id, Model model) {
-        model.addAttribute("oyuncu", transfer.oyuncu(o.rol(), id));
+        Map<String, Object> oyuncu = transfer.oyuncu(o.rol(), id);
+        if (oyuncu == null) throw new IsKuraliHatasi("Oyuncu bulunamadı.");
+        model.addAttribute("oyuncu", oyuncu);
         List<Map<String, Object>> fiyatlar = transfer.fiyatGecmisi(o.rol(), id);
         model.addAttribute("fiyatlar", fiyatlar);
         model.addAttribute("grafik", Grafik.cizgi(fiyatlar, "fiyat", 640, 160));

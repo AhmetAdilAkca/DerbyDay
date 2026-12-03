@@ -220,6 +220,8 @@
     }
     ciz();
     dizilis();
+    // Geri tusuyla donuste tarayici isaretleri geri yukleyebilir; saha ve panel formla ayni kalsin
+    window.addEventListener('pageshow', () => { ciz(); dizilis(); });
 </script>
 </body>
 </html>

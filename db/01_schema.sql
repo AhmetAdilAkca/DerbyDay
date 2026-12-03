@@ -32,7 +32,7 @@ CREATE TABLE Oyuncu (
 
 CREATE TABLE Sezon (
     sezon_id          SERIAL       PRIMARY KEY,
-    ad                VARCHAR(20)  NOT NULL UNIQUE,                           -- '2026-27'
+    ad                VARCHAR(20)  NOT NULL UNIQUE,                           -- '2026'
     baslangic_tarihi  DATE         NOT NULL,
     bitis_tarihi      DATE         NOT NULL,
     CHECK (bitis_tarihi > baslangic_tarihi)

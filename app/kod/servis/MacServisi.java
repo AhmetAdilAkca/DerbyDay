@@ -9,7 +9,7 @@ import java.sql.SQLException;
 import java.util.*;
 
 /**
- * Mac Merkezi (veri editoru): mac sonucu, kadro ve olay girisi (transaction 6), erteleme, sonucu silme.
+ * Mac Merkezi (veri editoru): mac sonucu, kadro ve olay girisi (transaction 6), erteleme, sonucu silme (transaction 10).
  * Sonuc iki yolla girilir: editor skoru, mac kadrosunu ve olaylari elle girer ya da demo icin
  * gercekci bir simulasyon uretir; iki yol da ayni transaction ve ayni tutarlilik denetimiyle yazar.
  * ROLLBACK nedenleri: gol olayi sayisi skorla tutmuyor, kadroda olmayan oyuncuya olay,
@@ -283,6 +283,18 @@ public class MacServisi {
 
     /** Ara Rapor Bolum 7: skor gol olaylariyla, olaylar mac kadrosuyla tutarli olmali. */
     static void tutarlilikDenetimi(Connection c, int macId) throws SQLException {
+        // Once kadro denetimi: kadroda olmayan golcunun golu skor sorgusunda sayilmaz, bu yuzden
+        // skor denetimi once calisirsa yaniltici "gol olayi sayisi tutmuyor" mesaji cikar.
+        Map<String, Object> disarida = Db.tek(c, """
+                SELECT COUNT(*) AS n FROM (
+                    SELECT oyuncu_id FROM Olay WHERE mac_id = ?
+                    UNION ALL SELECT g.asist_oyuncu_id FROM Gol g WHERE g.mac_id = ? AND g.asist_oyuncu_id IS NOT NULL
+                    UNION ALL SELECT d.giren_oyuncu_id FROM Degisiklik d WHERE d.mac_id = ?) x
+                WHERE NOT EXISTS (SELECT 1 FROM MacKadrosu mk WHERE mk.mac_id = ? AND mk.oyuncu_id = x.oyuncu_id)""",
+                macId, macId, macId, macId);
+        if (Db.i(disarida.get("n")) > 0) {
+            throw new IsKuraliHatasi("Maç kadrosunda olmayan oyuncuya olay girildi; işlem geri alındı.");
+        }
         Map<String, Object> r = Db.tek(c, """
                 SELECT m.ev_skor, m.dep_skor,
                        COUNT(g.*) FILTER (WHERE (mk.taraf = 'EV')  = (g.gol_tipi <> 'KENDI_KALESINE')) AS ev_gol,
@@ -295,16 +307,6 @@ public class MacServisi {
         if (Db.i(r.get("ev_skor")) != Db.i(r.get("ev_gol")) || Db.i(r.get("dep_skor")) != Db.i(r.get("dep_gol"))) {
             throw new IsKuraliHatasi("Gol olayı sayısı skorla tutmuyor (skor " + r.get("ev_skor") + "-" + r.get("dep_skor")
                     + ", gol olayları " + r.get("ev_gol") + "-" + r.get("dep_gol") + "). Tüm maç kaydı geri alındı (ROLLBACK).");
-        }
-        Map<String, Object> disarida = Db.tek(c, """
-                SELECT COUNT(*) AS n FROM (
-                    SELECT oyuncu_id FROM Olay WHERE mac_id = ?
-                    UNION ALL SELECT g.asist_oyuncu_id FROM Gol g WHERE g.mac_id = ? AND g.asist_oyuncu_id IS NOT NULL
-                    UNION ALL SELECT d.giren_oyuncu_id FROM Degisiklik d WHERE d.mac_id = ?) x
-                WHERE NOT EXISTS (SELECT 1 FROM MacKadrosu mk WHERE mk.mac_id = ? AND mk.oyuncu_id = x.oyuncu_id)""",
-                macId, macId, macId, macId);
-        if (Db.i(disarida.get("n")) > 0) {
-            throw new IsKuraliHatasi("Maç kadrosunda olmayan oyuncuya olay girildi; işlem geri alındı.");
         }
     }
 

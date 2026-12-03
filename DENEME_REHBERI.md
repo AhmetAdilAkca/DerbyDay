@@ -16,7 +16,9 @@ reddedilmesi ve verinin değişmemesi (ROLLBACK) beklenir.
 - [ ] Aynı anda iki kullanıcıyla çalışılacaksa (ör. `demo1` ve `yonetici`) iki ayrı tarayıcı ya da biri gizli (incognito)
       pencere kullanın; aynı tarayıcının sekmeleri aynı oturumu paylaşır.
 - [ ] Demo 4 Aralık 2026 18:00'den sonraysa: `yonetici` → Hafta Yönetimi → 31. haftanın transfer kapanışını ileri bir
-      tarihe çekip **Değiştir**.
+      tarihe çekip **Değiştir**. Demo 11 Aralık 2026 18:00'den sonraysa 32. haftanın (BEKLIYOR) kapanışını da 31'inkinden
+      sonraya çekin (BEKLIYOR satırlarında da aynı form var): kilit 32. haftayı açar, kapanışı geçmişse 6. bölümdeki
+      eşzamanlılık gösteriminin 5. adımı "Haftanın transfer kapanışı geçti …" der.
 - [ ] Gece fiyat güncellemesi (transaction 9): uygulama açılışta bitmiş günlerin gecelerini kendiliğinden işler
       (konsolda "Zamanlanmis gorev (gece fiyat guncellemesi): … gecenin fiyat güncellemesi yapıldı"). Geceleri tek tek
       göstermek isterseniz baştan kurmadan sonra uygulamayı ilk kez `calistir.bat --derbyday.zamanlayici.fiyat=false` ile
@@ -85,7 +87,7 @@ Bu sırayla yapın:
        ```
     3. `yonetici` ile (diğer tarayıcıda) **Transferleri kilitle** → sayfa bekler (kilit demo1'in takım satırını bekliyor).
     4. SQL Shell'de `COMMIT;` → yönetici sayfası hemen "31. hafta kilitlendi …" der.
-    5. ❌ `demo1`'in açık kalan 31. hafta formundan transfer yapmayı deneyin → "İşlem yaptığınız haftanın transferleri kilitlendi; işlem geri alındı (ROLLBACK). Şu an 32. haftanın transfer dönemi açık, sayfayı yenileyin." (Transfer sessizce sonraki haftaya yazılmaz.)
+    5. ❌ `demo1`'in açık kalan 31. hafta formundan transfer yapmayı deneyin → "İşlem yaptığınız haftanın transferleri kilitlendi; işlem geri alındı (ROLLBACK). Şu an 32. haftanın transfer dönemi açık, sayfayı yenileyin." (Transfer sessizce sonraki haftaya yazılmaz. Mesaj "Haftanın transfer kapanışı geçti …" ise 32. haftanın kapanışı geçmiştir: Hafta Yönetimi'nde 32. haftanın kapanışını ileri çekip yeniden deneyin.)
 - [ ] ❌ `yonetici` → 31. haftayı kapat → "9 maçın sonucu girilmemiş ve ertelenmemiş; hafta kapatılamaz."
 - [ ] `editor` → Maç Merkezi → bir maçta ❌ **Hatalı skorla dene** → "Gol olayı sayısı skorla tutmuyor … Tüm maç kaydı geri alındı (ROLLBACK)."; maç hâlâ PLANLANDI, olay sayısı 0.
 - [ ] `editor` → bir maçta **Elle gir**: ev skorunu 1 yapın, "+ Olay ekle" ile bir kart girip kaydedin → ❌ "Gol olayı sayısı skorla tutmuyor …"; form, girilen skor, kadro ve olaylarla geri gelir. Bir gol olayı (atan + asist) ekleyip kaydedin → "Maç sonucu, kadrosu ve olayları tek transaction'da kaydedildi: 1 - 0". Skora tıklayınca olaylar ve maç kadrosu görünür.
@@ -110,6 +112,9 @@ Bu sırayla yapın:
 ## 8. Raporlar ve indeksler (demoda gösterilecek kısım)
 
 - [ ] `analist` → Raporlar → S1…S8 ve indeks deneyi sorguları U1…U5; her biri sonuç verir, altta "SQL" açılınca sorgu görünür.
+      (S8 tarihe bağlıdır: son 28 günde fiyatı artan oyuncuları gösterir. Sentetik verideki son fiyat hareketi 1 Aralık
+      2026'da olduğu için satır sayısı Aralık boyunca azalır, 29 Aralık 2026'dan itibaren S8 "Sonuç yok." gösterir; bu
+      ara rapordaki "son 4 hafta" tanımının sonucudur, hata değildir. Planı ve indeks karşılaştırması yine çalışır.)
 - [ ] S2 → **İndeks etkisi: indeksli / indekssiz** → iki plan yan yana: indekssizde `Parallel Seq Scan on kadrosecimi`, indekslide `Bitmap Index Scan on ix_kadro_hafta_oyuncu`; tahmini maliyet ve gerçek süre oranları ortadaki koyu kartta.
 - [ ] U1 → **İndeks etkisi** → indeksli planda `Index Scan using ix_thp_hafta_puan`: ilk 10 satır indeksten sıralı okunur; maliyet yüzlerce kat düşer.
 - [ ] `analist` ile `/takim` adresine gidin → 403 "Erişim yok" (menü kapalı). `/%79onetici/haftalar` gibi kodlanmış adresler de 403 döner.
@@ -126,8 +131,8 @@ Bu sırayla yapın:
 ## 9. Testler
 
 - [ ] Uygulamayı kapatın ve SQL Shell'i kapatın (ya da `\c postgres` yapın): kopya alınırken `derbyday`'e bağlı oturum
-      olmamalı. PostgreSQL'in `bin` klasörü PATH'te olmalı. `app\test_calistir.bat` → `postgres` şifresi sorulur →
-      "Tests run: 60, Failures: 0, Errors: 0" ve "TUM TESTLER GECTI."
+      olmamalı. PostgreSQL'in `bin` klasörü PATH'te olmalı. `app\test_calistir.bat` → `postgres` şifresi başta ve sonda
+      sorulur (bir kez girmek için önce `set PGPASSWORD=...`) → "Tests run: 60, Failures: 0, Errors: 0" ve "TUM TESTLER GECTI."
 
 ## Baştan kurma (demodan önce)
 
@@ -150,4 +155,21 @@ CREATE DATABASE derbyday ENCODING 'UTF8' TEMPLATE template0;
 \i 05_indexes.sql
 ```
 
-CSV dosyaları `datagen\csv` klasöründe durduğu için `generate.py`'yi yeniden çalıştırmaya gerek yoktur.
+CSV dosyaları `datagen\csv` klasöründe durduğu için `generate.py`'yi yeniden çalıştırmaya gerek yoktur. Kurulumdan
+sonra 31. hafta ACIK, 32. hafta BEKLIYOR ve KadroSecimi 4.650.000 satır olmalıdır. Uygulama ilk açılışta 30 Kasım'dan
+bugüne kadar olan gecelerin fiyatlarını kendisi yazar.
+
+**Provalar arasında hızlı dönüş (isteğe bağlı).** Baştan kurma biter bitmez, uygulamayı açmadan, temiz bir kopya alın:
+
+```
+VACUUM ANALYZE;
+\c postgres
+CREATE DATABASE derbyday_temiz TEMPLATE derbyday;
+```
+
+Her provadan sonra uygulamayı kapatıp `postgres` veritabanına bağlıyken birkaç saniyede başa dönün:
+
+```
+DROP DATABASE derbyday;
+CREATE DATABASE derbyday TEMPLATE derbyday_temiz;
+```

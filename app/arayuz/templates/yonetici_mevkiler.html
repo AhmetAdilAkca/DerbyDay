@@ -16,7 +16,7 @@
         <p>Oyuncunun mevkii kadro kotasını (kural 2), dizilişi (kural 5) ve puan kurallarını belirler. Puan kuralları gibi
             oyuncu mevkileri de yalnızca sezon başlamadan değiştirilebilir (kural 12); veri editörünün veritabanı rolünde
             Oyuncu.mevki güncellemesi kapalıdır.</p></details>
-    <div style="display:grid; grid-template-columns:280px minmax(0,1fr); gap:20px; align-items:start">
+    <div class="dar-tek" style="display:grid; grid-template-columns:280px minmax(0,1fr); gap:20px; align-items:start">
         <div class="kart tablo-kart" style="margin:0">
             <table class="tablo sik">
                 <tr th:each="k : ${kulupler}" th:classappend="${k.kulup_id == secili} ? 'vurgu'">

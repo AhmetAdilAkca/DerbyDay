@@ -106,7 +106,7 @@
                 <thead><tr><th>#</th><th>Takım</th><th>Menajer</th><th class="sayi">Puan</th></tr></thead>
                 <tbody>
                 <th:block th:each="s, sStat : ${siralama}">
-                    <tr class="bosluk" th:if="${sStat.index > 0 and s.sira > siralama[sStat.index - 1].sira + 1}"><td colspan="4">…</td></tr>
+                    <tr class="bosluk" th:if="${s.sira > sStat.index + 1}"><td colspan="4">…</td></tr>
                     <tr th:classappend="${s.takim_id == takim.takim_id} ? 'vurgu'">
                         <td th:text="${#numbers.formatInteger(s.sira, 1, 'POINT')}"></td><td th:text="${s.takim_adi}"></td>
                         <td th:text="${s.kullanici_adi}"></td><td class="sayi" th:text="${s.toplam_puan}"></td>

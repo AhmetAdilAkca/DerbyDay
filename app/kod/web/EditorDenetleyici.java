@@ -51,7 +51,9 @@ public class EditorDenetleyici {
 
     @GetMapping("/mac/{id}")
     public String macDetay(@PathVariable int id, Model model) {
-        model.addAttribute("mac", mac.mac(id));
+        Map<String, Object> m = mac.mac(id);
+        if (m == null) throw new IsKuraliHatasi("Maç bulunamadı.");
+        model.addAttribute("mac", m);
         model.addAttribute("kadro", mac.kadro(id));
         model.addAttribute("olaylar", mac.olaylar(id));
         return "editor_mac";

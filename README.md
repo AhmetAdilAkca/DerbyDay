@@ -36,7 +36,7 @@ DerbyDay\
 │   ├── test_calistir.bat        uçtan uca testler (veritabanının kopyasında)
 │   ├── pom.xml                  Maven ayarları ve bağımlılıklar
 │   ├── kod\web\                 SUNUM KATMANI: denetleyiciler, yetki denetimi, zamanlayıcı
-│   ├── kod\servis\              İŞ KATMANI: iş kuralları ve 9 transaction
+│   ├── kod\servis\              İŞ KATMANI: iş kuralları ve 10 transaction
 │   ├── kod\db\                  VERİ KATMANI: JDBC, rol başına bağlantı havuzu, Db.islem (BEGIN/COMMIT/ROLLBACK)
 │   ├── arayuz\                  Thymeleaf sayfaları, CSS, application.properties
 │   └── test\uctanuca\           JUnit 5 + Spring Boot uçtan uca testleri
@@ -52,6 +52,8 @@ Uygulama çalışınca oluşan `app\target\` Maven'ın derleme çıktısıdır; 
 ## Kurulum (bir kez)
 
 Gereken: **PostgreSQL 16+**, **Python 3.10+** ve **Java 17+** (JDK). Maven gerekmez: `calistir.bat` yoksa bir kez indirir.
+Arayüz yazı tiplerini Google Fonts'tan yükler; internet yoksa ya da yazı tipi sunucusuna 3 saniyede ulaşılamazsa
+sistemdeki yedek yazı tipleri kullanılır (görünüm rapordaki ekran görüntülerinden biraz farklı olur).
 
 Aşağıda `<PROJE>` reponun bilgisayarınızdaki klasörüdür (ör. `C:/Users/ad/Desktop/DerbyDay`).
 psql içindeki yollarda ters bölü yerine `/` kullanın.
@@ -111,6 +113,9 @@ Verinin "bugünü" 30 Kasım 2026: 1–30. haftalar oynandı ve kapandı, 31. ha
 Satır sayıları: KadroSecimi 4,65 M · TakimHaftaPuani 300 K · Transfer 267 K · OyuncuFiyatGecmisi 108 K · LigMaci 83,5 K.
 
 Demo 4 Aralık 18:00'den sonra yapılacaksa yönetici, Hafta Yönetimi'nde 31. haftanın kapanış zamanını ileri bir tarihe çeker.
+Demo 11 Aralık 18:00'den sonraysa, kilitten sonra açılacak 32. haftanın kapanışını da 31'inkinden sonraya çeker.
+S8 (son 28 günde fiyatı yükselenler) tarihe bağlıdır: verideki son fiyat hareketi 1 Aralık 2026'da olduğu için
+29 Aralık 2026'dan itibaren sonuç döndürmez.
 
 ## Zamanlanmış görevler
 
@@ -125,13 +130,13 @@ Ayar komut satırından da verilebilir: `calistir.bat --derbyday.zamanlayici.fiy
 
 ## Testler
 
-`app\test_calistir.bat`: `derbyday`'in bir kopyasını (`derbyday_test`) oluşturur, 60 uçtan uca testi (9 transaction'ın
+`app\test_calistir.bat`: `derbyday`'in bir kopyasını (`derbyday_test`) oluşturur, 60 uçtan uca testi (10 transaction'ın
 başarılı durumu ve ROLLBACK nedenleri, ret durumlarında verinin değişmediği, RLS ve rol yetkileri, eşzamanlı transfer ile
 transfer kilidi, analitik sorgular, indeks planları, menü yetkileri) çalıştırır ve kopyayı siler. Asıl veritabanı değişmez.
 
 Çalıştırmadan önce: uygulamayı kapatın ve SQL Shell / pgAdmin'de `derbyday`'e bağlı pencere bırakmayın (kopya alınırken
 başka bağlantı olmamalı). PostgreSQL'in `bin` klasörü (ör. `C:\Program Files\PostgreSQL\16\bin`) PATH'te olmalı;
-`postgres` şifresi sorulur (ya da önce `set PGPASSWORD=...`). Beklenen sonuç: "Tests run: 60, Failures: 0, Errors: 0" ve
+`postgres` şifresi başta ve sonda sorulur (bir kez girmek için önce `set PGPASSWORD=...`). Beklenen sonuç: "Tests run: 60, Failures: 0, Errors: 0" ve
 "TUM TESTLER GECTI."
 
 ## İndeks ölçümü

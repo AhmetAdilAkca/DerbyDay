@@ -137,6 +137,8 @@
         k.dispatchEvent(new Event('change', {bubbles: true}));
     }));
     guncelle();
+    // Geri tusuyla donuste tarayici secimleri geri yukleyebilir; ozet formla ayni kalsin
+    window.addEventListener('pageshow', guncelle);
 </script>
 </body>
 </html>

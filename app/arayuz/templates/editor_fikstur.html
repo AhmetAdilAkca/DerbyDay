@@ -62,7 +62,7 @@
 
     <div class="kart" style="padding:18px 20px" th:if="${seciliHafta != null and seciliHafta.durum != 'TAMAMLANDI'}">
         <h2 style="margin:0 0 14px; font-size:21px" th:text="${seciliHafta.hafta_no} + '. haftaya maç ekle'"></h2>
-        <form method="post" th:action="@{/editor/fikstur/mac}" class="form-izgara"
+        <form method="post" th:action="@{/editor/fikstur/mac}" class="form-izgara dar-iki"
               style="grid-template-columns:repeat(2, minmax(0,1fr)) 240px auto; gap:12px">
             <input type="hidden" name="hafta" th:value="${secili}">
             <label>Ev sahibi

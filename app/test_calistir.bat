@@ -1,7 +1,7 @@
 @echo off
 rem =====================================================================
 rem DerbyDay uctan uca testleri (JUnit 5 + Spring Boot, gercek PostgreSQL):
-rem 9 transaction'in basari ve ROLLBACK durumlari, RLS ve rol yetkileri,
+rem 10 transaction'in basari ve ROLLBACK durumlari, RLS ve rol yetkileri,
 rem eszamanli transfer / transfer kilidi, analitik sorgular, indeks planlari,
 rem menu yetkileri. Ayrintilar: test\uctanuca\UctanUcaTest.java
 rem
@@ -9,7 +9,8 @@ rem Testler derbyday veritabaninin bir KOPYASINDA (derbyday_test) calisir;
 rem kopya sonunda silinir, asil veritabani degismez.
 rem Gerekli: Java 17+, PostgreSQL'in bin klasoru PATH'te (psql), derbyday kurulmus.
 rem Uygulama KAPALI olmali: kopya alinirken derbyday'e baska baglanti olmamali.
-rem postgres kullanicisinin sifresi sorulur (ya da PGPASSWORD ortam degiskeni).
+rem postgres kullanicisinin sifresi basta ve sonda iki kez sorulabilir; bir kez girmek icin
+rem once:  set PGPASSWORD=sifreniz
 rem =====================================================================
 setlocal
 cd /d "%~dp0"
@@ -22,9 +23,23 @@ if errorlevel 1 (
     exit /b 1
 )
 
-where java >nul 2>nul
+rem Maven JAVA_HOME tanimliysa onu, degilse PATH'teki java'yi kullanir; ayni Java'nin surumu denetlenir.
+set "JAVA_EXE=java"
+if defined JAVA_HOME if exist "%JAVA_HOME%\bin\java.exe" set "JAVA_EXE=%JAVA_HOME%\bin\java.exe"
+call "%JAVA_EXE%" -version >nul 2>nul
 if errorlevel 1 (
     echo Java bulunamadi. Java 17 ya da ustu bir JDK kurun ^(ornegin Eclipse Temurin 21^) ve tekrar deneyin.
+    pause
+    exit /b 1
+)
+set "JSURUM="
+for /f "tokens=3" %%v in ('call "%JAVA_EXE%" -version 2^>^&1 ^| findstr /i /c:"version"') do if not defined JSURUM set "JSURUM=%%~v"
+set "JANA=17"
+for /f "delims=." %%m in ("%JSURUM%") do set "JANA=%%m"
+if "%JANA%"=="1" set "JANA=8"
+if %JANA% LSS 17 (
+    echo Java %JSURUM% bulundu; Java 17 ya da ustu bir JDK gerekli ^(ornegin Eclipse Temurin 21^).
+    echo Kullanilan: %JAVA_EXE%  ^(JAVA_HOME tanimliysa Maven onu kullanir^)
     pause
     exit /b 1
 )
@@ -58,8 +73,10 @@ set "MVN=%MVN_KLASOR%\bin\mvn.cmd"
 echo derbyday_test kopyasi olusturuluyor...
 psql -U postgres -h localhost -d postgres -v ON_ERROR_STOP=1 -c "DROP DATABASE IF EXISTS derbyday_test" -c "CREATE DATABASE derbyday_test TEMPLATE derbyday"
 if errorlevel 1 (
-    echo Kopya olusturulamadi: derbyday'e bagli bir oturum var. Uygulamayi ^(calistir.bat^) kapatin,
-    echo SQL Shell ya da pgAdmin'de derbyday'e bagli pencereleri kapatin ^(ya da \c postgres yapin^).
+    echo Kopya olusturulamadi ^(yukaridaki psql mesajina bakin^). Olasi nedenler:
+    echo  - derbyday'e bagli bir oturum var: uygulamayi ^(calistir.bat^) ve SQL Shell / pgAdmin'de
+    echo    derbyday'e bagli pencereleri kapatin ^(ya da \c postgres yapin^);
+    echo  - PostgreSQL calismiyor ya da postgres sifresi yanlis.
     pause
     exit /b 1
 )
